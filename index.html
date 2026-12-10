@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ใบงานที่ 11 รถยนต์อัตโนมัติ</title>
+<meta name="claude:search" content="ใบงานออนไลน์เรื่องข้อมูลเข้าและข้อมูลออกของระบบรถยนต์อัตโนมัติ สำหรับนักเรียน ม.4 ผู้เรียนลากหรือแตะกล่องข้อความ 12 กล่องไปวางในตาราง 6 หัวข้อ แล้วส่งงานเพื่อตรวจคะแนนพร้อมจับเวลา มีฉากรถยนต์จำลองแต่ละสถานการณ์และแถบแดชบอร์ด Input → Output คล้ายเกมจับคู่หรือใบงานลากวาง">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-gap" viewBox="0 0 24 24"><rect x="2" y="9" width="7" height="6" rx="1.5"/><path d="M13 8.5a4 4 0 0 1 0 7M16.5 6a7.5 7.5 0 0 1 0 12M20 3.5a11 11 0 0 1 0 17"/></symbol>
+    <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13.5" cy="4.5" r="2"/><path d="M12.8 8.5 11 14.5l2.5 2.5.5 4.5M11 14.5 8.5 21M12.5 9.5 9 12l-1 2.5M12.8 9.5l2.7 3 2.5.5"/></symbol>
+    <symbol id="i-light" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="17" rx="3"/><circle cx="12" cy="6.3" r="1.5"/><circle cx="12" cy="10.5" r="1.5"/><circle cx="12" cy="14.7" r="1.5"/><path d="M12 19v3"/></symbol>
+    <symbol id="i-curve" viewBox="0 0 24 24"><path d="M5 22c0-7 4-9 7-11s5-4 5-9"/><path d="M13.5 4.2 17 1.8l2.8 3.3"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-voice" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6"/><path d="M4.6 15a8 8 0 1 0 1.9-8.3L4 10"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+    <symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M3.5 10.5h6M14.5 10.5h6M12 14.5V21"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="top-in">
+    <div class="ttl">
+      <h1>ใบงานที่ 11 ข้อมูลเข้า–ข้อมูลออก</h1>
+      <p class="sub">ระบบรถยนต์อัตโนมัติ · รายวิชาเทคโนโลยีและวิทยาการคำนวณ ม.4</p>
+      <p class="how">นำข้อความใน 12 กล่อง ไปวางในช่อง <b class="kin">ข้อมูลเข้า</b> และ <b class="kout">ข้อมูลออก</b> ให้ครบทั้ง 6 หัวข้อ</p>
+    </div>
+    <form class="who" id="who" autocomplete="off">
+      <label class="f f-name"><span>ชื่อ-สกุล</span><input id="fName" name="name" type="text" placeholder="พิมพ์ชื่อ-สกุล" maxlength="60"></label>
+      <label class="f f-cls"><span>ชั้น</span><input id="fCls" name="cls" type="text" placeholder="ม.4/1" maxlength="8"></label>
+      <label class="f f-no"><span>เลขที่</span><input id="fNo" name="no" type="text" inputmode="numeric" placeholder="12" maxlength="3"></label>
+    </form>
+    <div class="clock" id="clock">
+      <svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="ring-bg"/><circle cx="22" cy="22" r="19" class="ring-fg" id="ringFg"/></svg>
+      <div class="clock-t"><b id="tVal">08:00</b><span id="tLbl">เวลาทำใบงาน</span></div>
+      <div class="clock-c" id="tCtl">
+        <label class="sr" for="fMin">เวลาทำใบงาน (นาที)</label>
+        <select id="fMin"><option value="5">5 นาที</option><option value="8" selected>8 นาที</option><option value="10">10 นาที</option><option value="15">15 นาที</option></select>
+        <button type="button" class="btn btn-sm btn-light" id="tStart">เริ่ม</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="work">
+  <div class="main">
+    <section class="sim" id="sim" aria-label="ภาพจำลองสถานการณ์ของรถยนต์อัตโนมัติ"></section>
+
+    <section class="sheet" aria-labelledby="sheetH">
+      <h2 id="sheetH" class="sr">ตารางใบงาน</h2>
+      <div class="thead" aria-hidden="true">
+        <span>หัวข้อ</span>
+        <span class="h-in"><i></i>ข้อมูลเข้า (Input)</span>
+        <span class="h-out"><i></i>ข้อมูลออก (Output)</span>
+      </div>
+      <div id="rows"></div>
+    </section>
+
+    <section class="notes" aria-label="ทบทวนความรู้">
+      <div class="note n-in"><h3>ข้อมูลเข้า (Input)</h3><p>ข้อมูลที่ป้อนเข้าสู่ระบบเพื่อใช้ในการประมวลผล เช่น ค่าที่เซนเซอร์อ่านได้</p></div>
+      <div class="note n-out"><h3>ข้อมูลออก (Output)</h3><p>ผลลัพธ์ที่ได้จากการประมวลผล เช่น คำสั่งที่รถทำตาม</p></div>
+      <div class="note n-cond"><h3>เงื่อนไข (Condition)</h3><p>ข้อกำหนดในการทำงาน ได้แก่ ช่วงค่าข้อมูลเข้า คุณสมบัติผลลัพธ์ และกฎการตัดสินใจ</p></div>
+    </section>
+  </div>
+
+  <aside class="tray" id="tray" aria-label="กล่องข้อความ">
+    <div class="tray-h">
+      <h2>กล่องข้อความ</h2>
+      <span class="left" id="left">เหลือ 12 กล่อง</span>
+    </div>
+    <p class="hint" id="hint">แตะกล่องข้อความ แล้วแตะช่องในตารางเพื่อวาง</p>
+    <div class="cards" id="cards"></div>
+    <div class="tray-f">
+      <div class="prog" aria-hidden="true" id="prog"></div>
+      <button type="button" class="btn btn-go" id="bSubmit"><svg><use href="#i-send"/></svg><span>ส่งงาน</span></button>
+      <div class="tray-x">
+        <button type="button" class="btn btn-ghost" id="bReveal"><svg><use href="#i-eye"/></svg><span>เฉลย (ครู)</span></button>
+        <button type="button" class="btn btn-ghost" id="bReset"><svg><use href="#i-reset"/></svg><span>เริ่มใหม่</span></button>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<div class="sr" aria-live="polite" id="live"></div>
+
+<script src="js/data.js"></script>
+</body>
+</html>

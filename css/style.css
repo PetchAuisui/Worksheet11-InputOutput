@@ -1,0 +1,113 @@
+/* VOICE   everyday learning for ม.4, playful but the worksheet stays clear
+   IDEA    the dashboard of a self-driving car: sensors read the road (input), the computer issues a command (output)
+   PICTURE a side-view road scene that plays each of the 6 situations, with an Input → Output strip under it
+   COLOUR  road-sign blue band, white sheet; input blue, output orange, road-marking yellow for selection, traffic red/green for marks
+   TYPE    Chakra Petch (dashboard lettering) + Anuphan (Thai body)
+   LAYOUT  laptop: blue title band, scene + table on the left, sticky card tray on the right; under 900px the tray becomes a bottom dock */
+
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0c1220);
+  --ink:light-dark(#121a2b,#e9eefb);
+  --muted:light-dark(#56627c,#9eabc6);
+  --line:light-dark(#dde3ee,#253048);
+  --panel:light-dark(#f3f6fb,#121a2d);
+  --card:light-dark(#ffffff,#1a2440);
+  --sign:light-dark(#0b4aa8,#0a2f6e);
+  --sign2:light-dark(#083a86,#082454);
+  --in:light-dark(#1559c7,#79abff);
+  --inBg:light-dark(#eaf1ff,#15264a);
+  --out:light-dark(#d9480f,#ff9b5e);
+  --outBg:light-dark(#fff1e7,#3a2216);
+  --yel:#ffc61a;
+  --ok:light-dark(#13803a,#4ade80);
+  --okBg:light-dark(#e7f7ec,#11301f);
+  --bad:light-dark(#c62828,#ff7272);
+  --badBg:light-dark(#fdecec,#3a1719);
+  --dash:#161b23;
+  --dashInk:#e8edf7;
+  --dashMuted:#93a0b8;
+  --display:'Chakra Petch','Anuphan',system-ui,sans-serif;
+  --text:'Anuphan','Sukhumvit Set','Noto Sans Thai',system-ui,sans-serif;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--text);overflow-x:clip;padding-bottom:var(--dock,0px)}
+button,input,select{font:inherit;color:inherit}
+svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+
+/* ---------- header band ---------- */
+.top{background:var(--sign);color:#fff;padding:18px max(3vw,16px,env(safe-area-inset-left)) 20px}
+.top-in{max-width:1320px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px 28px;align-items:end}
+.ttl h1{font:700 clamp(28px,3.4vw,40px)/1.05 var(--display);letter-spacing:-.01em;margin:0 0 6px;text-wrap:balance}
+.ttl .sub{margin:0;font-weight:500;color:#cfe0ff}
+.ttl .how{margin:8px 0 0;font-size:15px;color:#fff}
+.kin,.kout{padding:0 6px;border-radius:5px;font-weight:600}
+.kin{background:#d9e7ff;color:#0b3f94}
+.kout{background:#ffe1cc;color:#a33608}
+.who{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.f{display:grid;gap:3px;font-size:13px;color:#cfe0ff;font-weight:500}
+.f input{height:44px;border:0;border-radius:9px;padding:0 12px;background:#fff;color:#121a2b;font-size:16px;width:100%}
+.f input::placeholder{color:#8a95ab}
+.f-name{width:220px}
+.f-cls{width:84px}
+.f-no{width:70px}
+.f input.need{box-shadow:0 0 0 3px var(--yel)}
+.clock{display:flex;align-items:center;gap:10px;background:var(--sign2);border-radius:12px;padding:6px 10px 6px 6px;min-height:56px}
+.ring{width:44px;height:44px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:4}
+.ring-bg{stroke:rgba(255,255,255,.18)}
+.ring-fg{stroke:#fff;stroke-dasharray:119.4;stroke-dashoffset:0;transition:stroke-dashoffset .3s linear}
+.clock-t{display:grid;line-height:1.1}
+.clock-t b{font:700 24px/1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock-t span{font-size:13px;color:#cfe0ff;white-space:nowrap}
+.clock-c{display:flex;gap:6px;align-items:center}
+.clock-c select{height:36px;border-radius:8px;border:0;padding:0 6px;background:#fff;color:#121a2b;font-size:15px}
+.clock[data-s=warn] .ring-fg{stroke:var(--yel)}
+.clock[data-s=warn] b{color:var(--yel)}
+.clock[data-s=late]{background:#a51d1d}
+.clock[data-s=late] .ring-fg{stroke:#ffb3b3}
+.clock[data-s=done] .ring-fg{stroke:#7ee2a0}
+
+/* ---------- layout ---------- */
+.work{max-width:1320px;margin:0 auto;padding:20px max(3vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
+.main{display:grid;gap:20px}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid transparent;cursor:pointer;font-weight:600;font-size:15px;white-space:nowrap;background:none}
+.btn svg{font-size:18px}
+.btn-sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn-light{background:#fff;color:#0b3f94}
+.btn-light:hover{background:#e6efff}
+.btn-go{background:var(--sign);color:#fff;width:100%;font-family:var(--display);font-size:18px;min-height:52px}
+.btn-go:hover{background:var(--sign2)}
+.btn-ghost{border-color:var(--line);color:var(--ink);background:var(--card)}
+.btn-ghost:hover{border-color:var(--muted)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+
+/* ---------- knowledge notes ---------- */
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.note{border-radius:12px;padding:14px 16px;background:var(--panel)}
+.note h3{margin:0 0 4px;font:600 17px/1.2 var(--display)}
+.note p{margin:0;font-size:15px;color:var(--muted)}
+.n-in h3{color:var(--in)}
+.n-out h3{color:var(--out)}
+
+@media (max-width:1080px){
+  .top-in{grid-template-columns:minmax(0,1fr) auto}
+  .ttl{grid-column:1/-1}
+}
+@media (max-width:600px){
+  .top-in{grid-template-columns:minmax(0,1fr)}
+  .who{display:grid;grid-template-columns:minmax(0,1fr) 84px 64px}
+  .f-name,.f-cls,.f-no{width:auto}
+  .clock{justify-self:start}
+  .notes{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:0s!important;animation:none!important}
+}
