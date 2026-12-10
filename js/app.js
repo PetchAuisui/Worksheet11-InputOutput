@@ -16,7 +16,7 @@
   const fresh = (k = {}) => ({
     seed: 1 + Math.floor(Math.random() * 2147483000), place: {}, marks: null,
     name: k.name || '', cls: k.cls || '', no: k.no || '', minutes: k.minutes || D.minutes,
-    startAt: null, attempts: [], locked: false, reveal: false
+    startAt: null, attempts: [], locked: false, reveal: false, peeked: false
   });
   function load() {
     try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s && s.place ? Object.assign(fresh(), s) : null; }
@@ -79,12 +79,20 @@
       ? left.map(cardHTML).join('')
       : `<p class="empty"><svg><use href="#i-check"/></svg>${S.locked ? 'ส่งงานแล้ว' : 'วางครบ 12 กล่องแล้ว กดส่งงานได้เลย'}</p>`;
     $('#left').textContent = `เหลือ ${left.length} กล่อง`;
-    $('#prog').innerHTML = SLOTS.map(k => `<i class="${S.place[k] ? 'on' : ''}${S.marks ? (S.marks[k] ? ' g' : ' r') : ''}"></i>`).join('');
-    $('#hint').textContent = S.locked ? 'ส่งงานแล้ว ดูผล หรือแก้เฉพาะช่องที่ผิดได้'
+    $('#prog').innerHTML = SLOTS.map(k => {
+      const m = S.marks ? S.marks[k] : undefined;
+      return `<i class="${m === true ? 'g' : m === false ? 'r' : S.place[k] ? 'on' : ''}"></i>`;
+    }).join('');
+    const peeked = S.peeked && !S.attempts.length;
+    $('#hint').textContent = peeked ? 'เปิดเฉลยแล้ว ใบงานนี้ส่งไม่ได้ กด “เริ่มใหม่” เพื่อทำอีกครั้ง'
+      : S.locked ? 'ส่งงานแล้ว ดูผล หรือแก้เฉพาะช่องที่ผิดได้'
       : sel ? (slotOf(sel) ? `ย้าย “${BY[sel].text}” → แตะช่องอื่น หรือแตะถาดนี้เพื่อนำกลับ` : `เลือก “${BY[sel].text}” → แตะช่องในตารางเพื่อวาง`)
       : 'แตะกล่องข้อความ แล้วแตะช่องในตารางเพื่อวาง (ใช้เมาส์ลากได้)';
     $('#tray').classList.toggle('has-sel', !!sel);
-    $('#bSubmit span').textContent = S.locked ? 'ดูผลการตรวจ' : `ส่งงาน ${n}/12`;
+    $('#bSubmit').disabled = peeked;
+    $('#bSubmit span').textContent = peeked ? 'เปิดเฉลยแล้ว' : S.attempts.length && S.locked ? 'ดูผลการตรวจ' : `ส่งงาน ${n}/12`;
+    $('#bReveal span').textContent = S.reveal ? 'ซ่อนเฉลย' : 'เฉลย (ครู)';
+    $('#bReveal').setAttribute('aria-label', S.reveal ? 'ซ่อนเฉลย' : 'เฉลย สำหรับครู');
   }
 
   function render() {
@@ -232,6 +240,145 @@
   const dockRo = new ResizeObserver(setDock);
   dockRo.observe($('#tray'));
   dockMq.addEventListener('change', setDock);
+
+  /* ---------- submit, result, reveal, reset ---------- */
+  const R = D.rubric;
+  const lvS1 = n => R.s1.find(r => n >= r.min);
+  const lvA1 = late => R.a1.find(r => late <= r.lateMax);
+  const hhmm = ms => new Date(ms).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+
+  $('#rub').innerHTML = `<b>เกณฑ์ S1</b> ผ่านระดับ ${R.passS1} ขึ้นไป: `
+    + R.s1.map((r, i) => `${r.min}–${i ? R.s1[i - 1].min - 1 : SLOTS.length} ช่อง = ${r.level} ${esc(r.label)}`).join(' · ')
+    + `<br><b>เกณฑ์ A1</b> ผ่านระดับ ${R.passA1} ขึ้นไป: ` + R.a1.map(r => `${esc(r.label)} = ${r.level}`).join(' · ');
+
+  function ask(title, msg, yes, no) {
+    const d = $('#dAsk');
+    $('#askT').textContent = title; $('#askM').textContent = msg;
+    $('#askYes').textContent = yes; $('#askNo').textContent = no;
+    d.returnValue = ''; d.showModal();
+    return new Promise(res => d.addEventListener('close', () => res(d.returnValue === 'yes'), { once: true }));
+  }
+
+  async function submit() {
+    if (S.attempts.length && S.locked) { showResult(false); return; }
+    if (S.peeked && !S.attempts.length) return;
+    if (!S.name.trim()) {
+      const f = $('#fName'); f.classList.add('need'); f.focus();
+      $('#hint').textContent = 'กรอกชื่อ-สกุลด้านบนก่อนส่งงาน'; say('กรอกชื่อ-สกุลก่อนส่งงาน');
+      return;
+    }
+    const n = Object.keys(S.place).length;
+    if (n < SLOTS.length && !(await ask('ยังวางไม่ครบ', `วางแล้ว ${n} จาก 12 ช่อง ช่องที่ว่างจะนับว่าผิด ต้องการส่งเลยไหม?`, 'ส่งเลย', 'ทำต่อ'))) return;
+    const at = Date.now();
+    if (!S.startAt) S.startAt = at;
+    S.marks = Object.fromEntries(SLOTS.map(k => [k, S.place[k] === k]));
+    const score = SLOTS.filter(k => S.marks[k]).length;
+    S.attempts.push({ score, at, used: Math.round((at - S.startAt) / 1000) });
+    S.locked = true; sel = null; save(); render(); tick();
+    showResult(true);
+  }
+
+  const badge = (lab, ok) => `<span class="rb ${ok ? 'y' : 'n'}"><svg><use href="#i-${ok ? 'check' : 'x'}"/></svg>${lab}</span>`;
+  function setLv(id, r, pass) {
+    const el = $(id);
+    el.classList.toggle('no', !pass);
+    el.querySelector('b').textContent = r.level;
+    el.querySelector('em').textContent = r.label + (pass ? '' : ' · ยังไม่ผ่านเกณฑ์');
+  }
+  function showResult(anim, open = true) {
+    const a0 = S.attempts[0], last = S.attempts[S.attempts.length - 1];
+    if (!a0) return;
+    const s1 = lvS1(a0.score), a1 = lvA1(Math.max(0, a0.used - S.minutes * 60));
+    $('#rName').textContent = S.name.trim() || '–';
+    $('#rCls').textContent = `${S.cls.trim() || '–'} · ${S.no.trim() || '–'}`;
+    $('#rTime').textContent = `${fmt(a0.used)} จาก ${S.minutes} นาที`;
+    $('#rAt').textContent = hhmm(a0.at) + ' น.';
+    setLv('#rS1', s1, s1.level >= R.passS1);
+    setLv('#rA1', a1, a1.level >= R.passA1);
+    $('#rRows').innerHTML = T.map(t => `<div class="rr"><svg class="ic"><use href="#${t.icon}"/></svg><span>${esc(t.name)}</span>${badge('เข้า', S.marks[t.key + '-in'])}${badge('ออก', S.marks[t.key + '-out'])}</div>`).join('');
+    $('#rRetry').textContent = S.attempts.length > 1 ? `ส่งแก้ครั้งที่ ${S.attempts.length} ถูก ${last.score}/12 · คะแนนและระดับบนบัตรใช้ผลการส่งครั้งแรก` : '';
+    $('#rRetry').hidden = S.attempts.length < 2;
+    $('#rFix').hidden = last.score === SLOTS.length || !S.locked;
+    $('#pSum').textContent = `ส่งงาน ${hhmm(a0.at)} น. · ถูก ${a0.score}/12 · S1 ระดับ ${s1.level} ${s1.label} · A1 ระดับ ${a1.level} ${a1.label}`;
+    const d = $('#dRes');
+    if (open && !d.open) d.showModal();
+    const el = $('#rScore');
+    if (!anim || reduce.matches) { el.textContent = a0.score; return; }
+    const t0 = performance.now();
+    const step = t => { const p = Math.min(1, (t - t0) / 700); el.textContent = Math.round(a0.score * p); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+
+  function fixWrong() {
+    for (const k of SLOTS) if (S.marks && S.marks[k] === false) { delete S.place[k]; delete S.marks[k]; }
+    S.locked = false; sel = null; save();
+    $('#dRes').close(); render();
+    say('นำกล่องที่ผิดกลับไปที่ถาดแล้ว วางใหม่แล้วส่งอีกครั้ง');
+    document.querySelector('.sheet').scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  async function copyRes() {
+    const a0 = S.attempts[0];
+    if (!a0) return;
+    const s1 = lvS1(a0.score), a1 = lvA1(Math.max(0, a0.used - S.minutes * 60));
+    const lines = [
+      'ใบงานที่ 11 ข้อมูลเข้า–ข้อมูลออก (ระบบรถยนต์อัตโนมัติ)',
+      `ชื่อ ${S.name.trim()} · ชั้น ${S.cls.trim() || '-'} · เลขที่ ${S.no.trim() || '-'}`,
+      `ถูก ${a0.score}/12 · S1 ระดับ ${s1.level} (${s1.label})`,
+      `ใช้เวลา ${fmt(a0.used)} จาก ${S.minutes} นาที · A1 ระดับ ${a1.level} (${a1.label})`
+    ];
+    if (S.attempts.length > 1) lines.push(`ส่งแก้ครั้งที่ ${S.attempts.length}: ถูก ${S.attempts[S.attempts.length - 1].score}/12`);
+    const txt = lines.join('\n');
+    let ok = false;
+    try { await navigator.clipboard.writeText(txt); ok = true; }
+    catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = txt; ta.readOnly = true; ta.style.cssText = 'position:fixed;opacity:0';
+      $('#dRes').append(ta); ta.select();
+      try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+      ta.remove();
+    }
+    const sp = $('#rCopy span');
+    sp.textContent = ok ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้';
+    setTimeout(() => { sp.textContent = 'คัดลอกผล'; }, 1800);
+  }
+
+  async function toggleReveal() {
+    if (S.reveal) { S.reveal = false; save(); render(); say('ซ่อนเฉลยแล้ว'); return; }
+    if (!S.locked) {
+      const msg = 'เฉลยใช้ตอนครูเฉลยร่วมกันในชั้นเรียน ระหว่างนี้ใบงานบนเครื่องนี้จะถูกล็อก'
+        + (S.attempts.length ? ' แก้ไขต่อไม่ได้' : ' และส่งงานไม่ได้ ต้องกด “เริ่มใหม่” เพื่อทำอีกครั้ง');
+      if (!(await ask('เปิดเฉลย?', msg, 'เปิดเฉลย', 'ยกเลิก'))) return;
+      if (!S.attempts.length) S.peeked = true;
+      S.locked = true;
+    }
+    S.reveal = true; sel = null; save(); render(); say('เปิดเฉลยแล้ว');
+  }
+
+  async function reset() {
+    if (!(await ask('เริ่มทำใหม่?', 'กล่องที่วางไว้ เวลา และผลการส่งบนเครื่องนี้จะถูกล้าง ชื่อ ชั้น และเลขที่ยังอยู่เหมือนเดิม', 'เริ่มใหม่', 'ยกเลิก'))) return;
+    S = fresh(S); sel = null; save();
+    $('#fMin').value = String(S.minutes); $('#pSum').textContent = '';
+    render(); tick();
+    if (window.Scene) window.Scene.play(0);
+    say('เริ่มใบงานใหม่แล้ว');
+  }
+
+  $('#bSubmit').addEventListener('click', submit);
+  $('#bReveal').addEventListener('click', toggleReveal);
+  $('#bReset').addEventListener('click', reset);
+  $('#rFix').addEventListener('click', fixWrong);
+  $('#rCopy').addEventListener('click', copyRes);
+  $('#rPrint').addEventListener('click', () => { $('#dRes').close(); setTimeout(() => window.print(), 60); });
+  $('#rClose').addEventListener('click', () => $('#dRes').close());
+  for (const d of document.querySelectorAll('dialog')) {
+    d.addEventListener('click', e => {
+      if (e.detail === 0) return;
+      const r = d.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
+    });
+  }
+  if (S.attempts.length) showResult(false, false);
 
   window.App = {
     solved, count: T.length,
