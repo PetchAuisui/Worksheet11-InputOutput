@@ -100,12 +100,13 @@ for (const page of ['index.html', 'teacher.html']) {
     assert.match(html, /name="viewport"/);
   });
 }
-test('teacher page uses accounts, not a shared password', () => {
-  const html = read('teacher.html');
-  assert.ok(html.includes('id="fIn"') && html.includes('id="fUp"'));
-  assert.ok(!html.includes('id="fKey"'));
+test('teacher page is a login form only: no sign-up', () => {
+  const html = read('teacher.html'), js = read('js/teacher.js');
+  assert.ok(html.includes('id="fIn"'));
+  assert.ok(!html.includes('id="fUp"') && !html.includes('สร้างบัญชี') && !html.includes('id="fKey"'));
+  assert.ok(!js.includes('/api/register'));
+  assert.match(html, /autocomplete="username"/);
   assert.match(html, /autocomplete="current-password"/);
-  assert.match(html, /autocomplete="new-password"/);
 });
 test('student page has no time-limit picker', () => {
   assert.ok(!read('index.html').includes('id="fMin"'));

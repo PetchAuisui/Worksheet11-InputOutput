@@ -26,13 +26,13 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
 const get = (url, init) => fetch(url, { cache: 'no-store', ...init });
 
 if (which === 'all' || which === 'api') {
-  await check('API health: storage and secrets configured, 5-minute limit', async () => {
+  await check('API health: storage, session secret and Teacher account set up, 5-minute limit', async () => {
     const r = await get(`${API}/api/health`);
     expect(r.ok, `HTTP ${r.status}`);
     const h = await r.json();
     expect(h.ok && h.storage, 'storage not configured');
     expect(h.sessionSecret, 'SESSION_SECRET missing');
-    expect(h.registerCode, 'TEACHER_KEY (registration code) missing');
+    expect(h.teacherAccount === true, 'the teacher account is not set (backend/scripts/set-teacher.mjs)');
     expect(h.minutes === 5, `minutes is ${h.minutes}`);
   }, { tries: 6 });
   await check('results need a teacher login', async () => {
@@ -43,9 +43,13 @@ if (which === 'all' || which === 'api') {
     const r = await get(`${API}/api/results`, { headers: { Authorization: 'Bearer eyJ1IjoiYWRtaW4ifQ.forged' } });
     expect(r.status === 401, `expected 401, got ${r.status}`);
   });
-  await check('unknown teacher cannot log in', async () => {
+  await check('unknown user cannot log in', async () => {
     const r = await get(`${API}/api/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'smoke-no-such-user', password: 'not-a-real-password' }) });
     expect(r.status === 401, `expected 401, got ${r.status}`);
+  });
+  await check('sign-up is gone', async () => {
+    const r = await get(`${API}/api/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    expect(r.status === 404, `expected 404, got ${r.status}`);
   });
   await check(`CORS allows ${ORIGIN}`, async () => {
     const r = await get(`${API}/api/results`, { method: 'OPTIONS', headers: { Origin: ORIGIN, 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Headers': 'authorization' } });
