@@ -49,10 +49,8 @@
     </form>
     <div class="clock" id="clock">
       <svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="ring-bg"/><circle cx="22" cy="22" r="19" class="ring-fg" id="ringFg"/></svg>
-      <div class="clock-t"><b id="tVal">08:00</b><span id="tLbl">เวลาทำใบงาน</span></div>
+      <div class="clock-t"><b id="tVal">05:00</b><span id="tLbl">เวลาทำใบงาน</span></div>
       <div class="clock-c" id="tCtl">
-        <label class="sr" for="fMin">เวลาทำใบงาน (นาที)</label>
-        <select id="fMin"><option value="5">5 นาที</option><option value="8" selected>8 นาที</option><option value="10">10 นาที</option><option value="15">15 นาที</option></select>
         <button type="button" class="btn btn-sm btn-light" id="tStart">เริ่ม</button>
       </div>
     </div>
@@ -146,6 +144,7 @@
         <div><dt>ชื่อ-สกุล</dt><dd id="rName"></dd></div>
         <div><dt>ชั้น · เลขที่</dt><dd id="rCls"></dd></div>
         <div><dt>เวลาที่ใช้</dt><dd id="rTime"></dd></div>
+        <div><dt>สถานะการส่ง</dt><dd><span class="st" id="rLate"></span></dd></div>
         <div><dt>ส่งเมื่อ</dt><dd id="rAt"></dd></div>
       </dl>
     </div>

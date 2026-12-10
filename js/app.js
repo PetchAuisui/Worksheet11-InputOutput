@@ -18,7 +18,7 @@
   const fresh = (k = {}) => ({
     cid: k.cid || newId(),
     seed: 1 + Math.floor(Math.random() * 2147483000), place: {}, marks: null,
-    name: k.name || '', cls: k.cls || '', no: k.no || '', minutes: k.minutes || D.minutes,
+    name: k.name || '', cls: k.cls || '', no: k.no || '', minutes: D.minutes,
     startAt: null, attempts: [], locked: false, reveal: false, peeked: false,
     seen: !!(k.seen || k.peeked) // opened the answer key before a first submission, kept across “เริ่มใหม่”
   });
@@ -28,6 +28,7 @@
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* โหมดส่วนตัว: ทำงานต่อได้แต่ไม่บันทึก */ } }
   let S = load() || fresh();
+  if (!S.attempts.length) S.minutes = D.minutes; // the time limit is fixed; a finished sheet keeps the limit it was done under
   let sel = null;
 
   function order() {
@@ -90,11 +91,13 @@
     const peeked = S.peeked && !S.attempts.length;
     $('#hint').textContent = peeked ? 'เปิดเฉลยแล้ว ใบงานนี้ส่งไม่ได้ กด “เริ่มใหม่” เพื่อทำอีกครั้ง'
       : S.locked ? (D.api && S.attempts.some(a => !a.sent && a.place) ? 'ส่งงานแล้ว แต่คะแนนยังไปไม่ถึงครู เปิดผลการตรวจแล้วกดส่งอีกครั้ง' : 'ส่งงานแล้ว ดูผล หรือแก้เฉพาะช่องที่ผิดได้')
+      : overtime() && !sel ? 'หมดเวลาแล้ว ส่งงานได้ แต่จะนับเป็น Late'
       : sel ? (slotOf(sel) ? `ย้าย “${BY[sel].text}” → แตะช่องอื่น หรือแตะถาดนี้เพื่อนำกลับ` : `เลือก “${BY[sel].text}” → แตะช่องในตารางเพื่อวาง`)
       : fine.matches ? 'คลิกกล่องข้อความแล้วคลิกช่องในตาราง หรือลากไปวางก็ได้' : 'แตะกล่องข้อความ แล้วแตะช่องในตารางเพื่อวาง';
     $('#tray').classList.toggle('has-sel', !!sel);
     $('#bSubmit').disabled = peeked;
-    $('#bSubmit span').textContent = peeked ? 'เปิดเฉลยแล้ว' : S.attempts.length && S.locked ? 'ดูผลการตรวจ' : `ส่งงาน ${n}/12`;
+    $('#bSubmit span').textContent = peeked ? 'เปิดเฉลยแล้ว' : S.attempts.length && S.locked ? 'ดูผลการตรวจ' : `ส่งงาน${overtime() ? ' (Late)' : ''} ${n}/12`;
+    $('#bSubmit').classList.toggle('is-late', overtime());
     $('#bReveal span').textContent = S.reveal ? 'ซ่อนเฉลย' : 'เฉลย (ครู)';
     $('#bReveal').setAttribute('aria-label', S.reveal ? 'ซ่อนเฉลย' : 'เฉลย สำหรับครู');
   }
@@ -211,22 +214,29 @@
   const RING = 119.4;
   const fmt = s => { s = Math.max(0, Math.round(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
   function startClock() { if (!S.startAt && !S.locked) { S.startAt = Date.now(); save(); tick(); } }
+  /* time is up while still working: the sheet can still be sent, but it counts as Late */
+  const overtime = () => !!S.startAt && !S.attempts.length && Date.now() - S.startAt > S.minutes * 60000;
+  const isLate = a => !!a && a.used > S.minutes * 60;
+  let lastSt = '';
   function tick() {
     const lim = S.minutes * 60, first = S.attempts[0];
     let v, l, st, frac;
-    if (!S.startAt) { v = fmt(lim); l = 'เวลาทำใบงาน'; st = 'idle'; frac = 1; }
-    else if (first) { v = fmt(first.used); l = first.used > lim ? 'ใช้เวลา · ส่งช้า' : 'ใช้เวลา · ส่งแล้ว'; st = 'done'; frac = 1; }
+    if (!S.startAt) { v = fmt(lim); l = `เวลาทำใบงาน ${S.minutes} นาที`; st = 'idle'; frac = 1; }
+    else if (first) { v = fmt(first.used); l = isLate(first) ? 'ใช้เวลา · ส่ง Late' : 'ใช้เวลา · ส่งตรงเวลา'; st = isLate(first) ? 'lated' : 'done'; frac = 1; }
     else {
       const left = lim - (Date.now() - S.startAt) / 1000;
       if (left >= 0) { v = fmt(left); l = 'เหลือเวลา'; st = left < 60 ? 'warn' : 'run'; frac = left / lim; }
-      else { v = '+' + fmt(-left); l = 'เกินเวลาแล้ว'; st = 'late'; frac = 0; }
+      else { v = '+' + fmt(-left); l = 'หมดเวลา · ส่งตอนนี้เป็น Late'; st = 'late'; frac = 0; }
     }
     $('#tVal').textContent = v; $('#tLbl').textContent = l; $('#clock').dataset.s = st;
     $('#ringFg').style.strokeDashoffset = (RING * (1 - frac)).toFixed(1);
     $('#tCtl').hidden = !!S.startAt;
+    if (st !== lastSt) {
+      if (st === 'late' && lastSt === 'warn') say('หมดเวลา 5 นาทีแล้ว ยังส่งงานได้ แต่จะนับเป็น Late');
+      lastSt = st;
+      renderTray();
+    }
   }
-  $('#fMin').value = String(S.minutes);
-  $('#fMin').addEventListener('change', e => { S.minutes = +e.target.value; save(); tick(); });
   $('#tStart').addEventListener('click', startClock);
   setInterval(tick, 500);
 
@@ -354,6 +364,8 @@
     $('#rName').textContent = S.name.trim() || '–';
     $('#rCls').textContent = `${S.cls.trim() || '–'} · ${S.no.trim() || '–'}`;
     $('#rTime').textContent = `${fmt(a0.used)} จาก ${S.minutes} นาที`;
+    $('#rLate').textContent = isLate(a0) ? `Late · เกิน ${fmt(a0.used - S.minutes * 60)}` : 'ส่งตรงเวลา';
+    $('#rLate').classList.toggle('late', isLate(a0));
     $('#rAt').textContent = hhmm(a0.at) + ' น.';
     setLv('#rS1', s1, s1.level >= R.passS1);
     setLv('#rA1', a1, a1.level >= R.passA1);
@@ -362,7 +374,7 @@
     $('#rRetry').hidden = S.attempts.length < 2;
     $('#rFix').hidden = last.score === SLOTS.length || !S.locked;
     sendUI();
-    $('#pSum').textContent = `ส่งงาน ${hhmm(a0.at)} น. · ถูก ${a0.score}/12 · S1 ระดับ ${s1.level} ${s1.label} · A1 ระดับ ${a1.level} ${a1.label}`;
+    $('#pSum').textContent = `ส่งงาน ${hhmm(a0.at)} น.${isLate(a0) ? ' (Late)' : ''} · ถูก ${a0.score}/12 · S1 ระดับ ${s1.level} ${s1.label} · A1 ระดับ ${a1.level} ${a1.label}`;
     const d = $('#dRes');
     if (open && !d.open) d.showModal();
     const el = $('#rScore');
@@ -388,7 +400,7 @@
       'ใบงานที่ 11 ข้อมูลเข้า–ข้อมูลออก (ระบบรถยนต์อัตโนมัติ)',
       `ชื่อ ${S.name.trim()} · ชั้น ${S.cls.trim() || '-'} · เลขที่ ${S.no.trim() || '-'}`,
       `ถูก ${a0.score}/12 · S1 ระดับ ${s1.level} (${s1.label})`,
-      `ใช้เวลา ${fmt(a0.used)} จาก ${S.minutes} นาที · A1 ระดับ ${a1.level} (${a1.label})`
+      `ใช้เวลา ${fmt(a0.used)} จาก ${S.minutes} นาที · ${isLate(a0) ? 'ส่ง Late' : 'ส่งตรงเวลา'} · A1 ระดับ ${a1.level} (${a1.label})`
     ];
     if (S.attempts.length > 1) lines.push(`ส่งแก้ครั้งที่ ${S.attempts.length}: ถูก ${S.attempts[S.attempts.length - 1].score}/12`);
     const txt = lines.join('\n');
@@ -421,7 +433,7 @@
   async function reset() {
     if (!(await ask('เริ่มทำใหม่?', 'กล่องที่วางไว้ เวลา และผลการส่งบนเครื่องนี้จะถูกล้าง ชื่อ ชั้น และเลขที่ยังอยู่เหมือนเดิม', 'เริ่มใหม่', 'ยกเลิก'))) return;
     S = fresh(S); sel = null; save(); lockWho(); sendUI();
-    $('#fMin').value = String(S.minutes); $('#pSum').textContent = '';
+    $('#pSum').textContent = '';
     render(); tick();
     if (window.Scene) window.Scene.play(0);
     say('เริ่มใบงานใหม่แล้ว');

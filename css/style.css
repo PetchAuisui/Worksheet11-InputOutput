@@ -451,3 +451,11 @@ body.dragging{cursor:grabbing;user-select:none}
 .tlink{grid-column:1/-1;margin:0;font-size:14px}
 .tlink a{color:var(--in)}
 @media print{.send,.tlink{display:none}}
+
+/* ---------- 5-minute limit: Late ---------- */
+.clock[data-s=lated]{background:#a51d1d}
+.clock[data-s=lated] .ring-fg{stroke:#ffb3b3}
+.btn-go.is-late{background:#b42318}
+.btn-go.is-late:hover{background:#912018}
+.st{display:inline-block;padding:1px 10px;border-radius:999px;font-weight:600;background:#e7f7ec;color:#13803a}
+.st.late{background:#fdecec;color:#c62828}
