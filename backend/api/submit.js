@@ -30,6 +30,7 @@ export default async function handler(req, res) {
     attempt: int(b.attempt, 1, 99),
     used: int(b.used, 0, 86400),
     minutes: int(b.minutes, 1, 60),
+    seen: b.seen === true,
     score,
     marks,
     place
@@ -37,7 +38,7 @@ export default async function handler(req, res) {
 
   try {
     await put(`${PREFIX}${Date.now()}-${rec.id}.json`, JSON.stringify(rec), {
-      access: 'public', addRandomSuffix: true, contentType: 'application/json'
+      access: 'private', addRandomSuffix: true, contentType: 'application/json'
     });
   } catch (e) {
     console.error('blob put failed', e && e.message);

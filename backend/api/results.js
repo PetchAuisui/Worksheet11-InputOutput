@@ -1,5 +1,5 @@
 // GET /api/results — every submission, for the teacher page. Needs the x-teacher-key header.
-import { list } from '@vercel/blob';
+import { list, get } from '@vercel/blob';
 import { cors, teacherKey, PREFIX } from '../lib/common.js';
 
 async function fetchAll(blobs) {
@@ -7,8 +7,9 @@ async function fetchAll(blobs) {
   for (let i = 0; i < blobs.length; i += 20) {
     const part = await Promise.all(blobs.slice(i, i + 20).map(async b => {
       try {
-        const r = await fetch(b.url, { cache: 'no-store' });
-        return r.ok ? await r.json() : null;
+        const r = await get(b.url, { access: 'private', useCache: false });
+        if (r.statusCode !== 200 || !r.stream) return null;
+        return JSON.parse(await new Response(r.stream).text());
       } catch { return null; }
     }));
     out.push(...part.filter(Boolean));
