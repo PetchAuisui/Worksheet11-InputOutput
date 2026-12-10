@@ -1,5 +1,6 @@
-// Teacher accounts: scrypt password hashes, HMAC-signed session tokens, login lockout.
-import { scrypt as scryptCb, randomBytes, createHmac, timingSafeEqual, createHash } from 'node:crypto';
+// The teacher account: scrypt password hash, HMAC-signed session tokens, login lockout.
+// There is no sign-up: the account is set with scripts/set-teacher.mjs (the password never goes in the repo).
+import { scrypt as scryptCb, randomBytes, createHmac, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { getJson, putJson } from './store.js';
 
@@ -7,9 +8,10 @@ const scrypt = promisify(scryptCb);
 const N = 16384, R = 8, P = 1, LEN = 32;
 
 export const USERS = 'ws11/users/';
+export const TEACHER = 'teacher';
 export const SESSION_HOURS = 12;
 export const MAX_FAILS = 5;
-export const LOCK_MINUTES = 15;
+export const LOCK_MINUTES = 5; // short: the username is well known, so a long lock would let anyone keep the teacher out
 export const USER_RE = /^[a-z0-9][a-z0-9._-]{2,31}$/;
 export const PASSWORD_MIN = 8;
 
@@ -65,20 +67,17 @@ export function sessionOf(req) {
   return p ? { user: { u: p.u, name: p.n || p.u } } : { status: 401 };
 }
 
-const digest = s => createHash('sha256').update(String(s)).digest();
-/** The registration code teachers need to create an account (env TEACHER_KEY). 'unset' when not configured. */
-export function registerCodeOk(code) {
-  const want = process.env.TEACHER_KEY || '';
-  if (want.length < 8) return 'unset';
-  return timingSafeEqual(digest(String(code ?? '').trim()), digest(want)) ? 'ok' : 'bad';
-}
-
 export const getUser = u => getJson(userPath(u), { fresh: true });
 
-export async function createUser({ username, name, password }) {
+/** Create the account or replace its password (and clear any lockout). */
+export async function setUser({ username, name, password }) {
   const u = normUser(username);
-  const rec = { v: 1, u, name: String(name || '').trim().slice(0, 60) || u, hash: await hashPassword(password), createdAt: new Date().toISOString(), fails: 0, lockUntil: 0 };
-  await putJson(userPath(u), rec); // throws Exists if the username is taken
+  if (!USER_RE.test(u)) throw new Error('username: a-z 0-9 . _ - (3–32)');
+  if (String(password ?? '').length < PASSWORD_MIN) throw new Error(`password: at least ${PASSWORD_MIN} characters`);
+  const old = await getUser(u);
+  const rec = { v: 1, u, name: String(name || '').trim().slice(0, 60) || (old && old.name) || u, hash: await hashPassword(password),
+    createdAt: (old && old.createdAt) || new Date().toISOString(), updatedAt: new Date().toISOString(), fails: 0, lockUntil: 0 };
+  await putJson(userPath(u), rec, { overwrite: true });
   return rec;
 }
 

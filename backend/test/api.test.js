@@ -4,16 +4,14 @@ import assert from 'node:assert/strict';
 
 process.env.WS_STORE = 'memory';
 process.env.SESSION_SECRET = 'test-secret-'.padEnd(40, 'x');
-process.env.TEACHER_KEY = 'register-code-123';
 process.env.ALLOWED_ORIGINS = 'https://petchauisui.github.io';
 
 const { memoryStore } = await import('../lib/store.js');
 const { score, cls, SLOTS, MINUTES, PREFIX } = await import('../lib/common.js');
-const { signToken, verifyToken, MAX_FAILS } = await import('../lib/auth.js');
+const { signToken, verifyToken, MAX_FAILS, setUser, TEACHER } = await import('../lib/auth.js');
 const submit = (await import('../api/submit.js')).default;
 const results = (await import('../api/results.js')).default;
 const login = (await import('../api/login.js')).default;
-const register = (await import('../api/register.js')).default;
 const me = (await import('../api/me.js')).default;
 const health = (await import('../api/health.js')).default;
 
@@ -30,7 +28,9 @@ async function call(handler, { method = 'GET', headers = {}, body } = {}) {
 }
 const ALL = Object.fromEntries(SLOTS.map(k => [k, k]));
 const bearer = t => ({ authorization: `Bearer ${t}` });
-const newTeacher = (over = {}) => call(register, { method: 'POST', body: { username: 'krupetch', name: 'ครูเพชร', password: 'correct horse', code: 'register-code-123', ...over } });
+const PASS = 'correct horse';
+const setTeacher = () => setUser({ username: TEACHER, name: 'Teacher', password: PASS });
+const signIn = async () => (await call(login, { method: 'POST', body: { username: 'Teacher', password: PASS } })).body.token;
 
 beforeEach(() => memoryStore.clear());
 
@@ -84,41 +84,40 @@ test('submit: rejects a missing name or bad body; no CORS for other sites', asyn
 });
 
 /* ---------- accounts ---------- */
-test('register: needs the registration code and a valid username and password', async () => {
-  assert.equal((await newTeacher({ code: 'wrong' })).statusCode, 403);
-  assert.equal((await newTeacher({ username: 'a' })).statusCode, 400);
-  assert.equal((await newTeacher({ username: 'ครู' })).statusCode, 400);
-  assert.equal((await newTeacher({ password: 'short' })).statusCode, 400);
-  const ok = await newTeacher();
-  assert.equal(ok.statusCode, 201);
-  assert.equal(ok.body.teacher.name, 'ครูเพชร');
-  assert.ok(ok.body.token);
-  const stored = JSON.parse(memoryStore.get('ws11/users/krupetch.json'));
+test('there is no sign-up endpoint', async () => {
+  await assert.rejects(import('../api/register.js'));
+});
+test('the teacher account stores only a hash, and setting it again replaces the password', async () => {
+  await setTeacher();
+  const stored = JSON.parse(memoryStore.get('ws11/users/teacher.json'));
   assert.ok(stored.hash.startsWith('scrypt$'));
-  assert.ok(!JSON.stringify(stored).includes('correct horse'), 'password is not stored in plain text');
+  assert.ok(!JSON.stringify(stored).includes(PASS), 'password is not stored in plain text');
+  await setUser({ username: TEACHER, password: 'a new password' });
+  assert.equal((await call(login, { method: 'POST', body: { username: 'teacher', password: PASS } })).statusCode, 401);
+  assert.equal((await call(login, { method: 'POST', body: { username: 'teacher', password: 'a new password' } })).statusCode, 200);
+  await assert.rejects(setUser({ username: TEACHER, password: 'short' }));
 });
-test('register: usernames are unique, ignoring case', async () => {
-  assert.equal((await newTeacher()).statusCode, 201);
-  assert.equal((await newTeacher({ username: 'KruPetch' })).statusCode, 409);
-});
-test('login: right password gives a token; wrong password and unknown user do not', async () => {
-  await newTeacher();
-  const ok = await call(login, { method: 'POST', body: { username: ' KRUPETCH ', password: 'correct horse' } });
+test('login: "Teacher" with the right password gives a token; wrong password and unknown user do not', async () => {
+  await setTeacher();
+  const ok = await call(login, { method: 'POST', body: { username: ' Teacher ', password: PASS } });
   assert.equal(ok.statusCode, 200);
-  assert.equal(verifyToken(ok.body.token, process.env.SESSION_SECRET).u, 'krupetch');
-  assert.equal((await call(login, { method: 'POST', body: { username: 'krupetch', password: 'wrong pass' } })).statusCode, 401);
+  assert.equal(verifyToken(ok.body.token, process.env.SESSION_SECRET).u, 'teacher');
+  assert.equal(ok.body.teacher.name, 'Teacher');
+  assert.equal((await call(login, { method: 'POST', body: { username: 'teacher', password: 'wrong pass' } })).statusCode, 401);
   assert.equal((await call(login, { method: 'POST', body: { username: 'nobody', password: 'whatever1' } })).statusCode, 401);
 });
-test(`login: ${MAX_FAILS} wrong passwords lock the account for a while`, async () => {
-  await newTeacher();
+test(`login: ${MAX_FAILS} wrong passwords lock the account for a while; setting the password again unlocks it`, async () => {
+  await setTeacher();
   for (let i = 0; i < MAX_FAILS - 1; i++) {
-    assert.equal((await call(login, { method: 'POST', body: { username: 'krupetch', password: 'nope-nope' } })).statusCode, 401);
+    assert.equal((await call(login, { method: 'POST', body: { username: 'teacher', password: 'nope-nope' } })).statusCode, 401);
   }
-  const locked = await call(login, { method: 'POST', body: { username: 'krupetch', password: 'nope-nope' } });
+  const locked = await call(login, { method: 'POST', body: { username: 'teacher', password: 'nope-nope' } });
   assert.equal(locked.statusCode, 429);
   assert.ok(Number(locked.headers['retry-after']) > 0);
-  const evenRight = await call(login, { method: 'POST', body: { username: 'krupetch', password: 'correct horse' } });
+  const evenRight = await call(login, { method: 'POST', body: { username: 'teacher', password: PASS } });
   assert.equal(evenRight.statusCode, 429);
+  await setTeacher();
+  assert.equal((await call(login, { method: 'POST', body: { username: 'teacher', password: PASS } })).statusCode, 200);
 });
 
 /* ---------- results need a teacher session ---------- */
@@ -134,17 +133,18 @@ test('results: 401 without a token, with a forged one, or an expired one', async
   assert.ok(body);
 });
 test('results: a signed-in teacher gets every submission, oldest first', async () => {
-  const { body: { token } } = await newTeacher();
+  await setTeacher();
+  const token = await signIn();
   await call(submit, { method: 'POST', body: { name: 'หนึ่ง', cls: '1', no: '1', used: 100, place: ALL } });
   await call(submit, { method: 'POST', body: { name: 'สอง', cls: '1', no: '2', used: 400, place: {} } });
   const r = await call(results, { headers: bearer(token) });
   assert.equal(r.statusCode, 200);
   assert.equal(r.body.rows.length, 2);
-  assert.equal(r.body.teacher.u, 'krupetch');
+  assert.equal(r.body.teacher.u, 'teacher');
   assert.ok(r.body.rows.every(x => !('hash' in x)), 'no account data in results');
   assert.deepEqual(r.body.rows.map(x => x.late).sort(), [false, true]);
   const who = await call(me, { headers: bearer(token) });
-  assert.equal(who.body.teacher.name, 'ครูเพชร');
+  assert.equal(who.body.teacher.name, 'Teacher');
 });
 test('results and login refuse to run without SESSION_SECRET', async () => {
   const keep = process.env.SESSION_SECRET;
@@ -155,10 +155,13 @@ test('results and login refuse to run without SESSION_SECRET', async () => {
   } finally { process.env.SESSION_SECRET = keep; }
 });
 test('health reports setup without revealing secrets', async () => {
+  assert.equal((await call(health)).body.teacherAccount, false);
+  await setTeacher();
   const r = await call(health);
   assert.equal(r.body.ok, true);
   assert.equal(r.body.sessionSecret, true);
-  assert.equal(r.body.registerCode, true);
+  assert.equal(r.body.teacherAccount, true);
   assert.equal(r.body.minutes, MINUTES);
-  assert.ok(!JSON.stringify(r.body).includes(process.env.TEACHER_KEY));
+  assert.ok(!/scrypt|correct/.test(JSON.stringify(r.body)));
+  assert.ok(!JSON.stringify(r.body).includes(process.env.SESSION_SECRET));
 });

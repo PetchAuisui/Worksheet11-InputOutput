@@ -9,7 +9,10 @@ import { randomBytes } from 'node:crypto';
 
 process.env.WS_STORE = 'memory';
 process.env.SESSION_SECRET ||= randomBytes(32).toString('hex');
-process.env.TEACHER_KEY ||= 'dev-register-code';
+const DEV_PASSWORD = process.env.DEV_TEACHER_PASSWORD || 'dev-teacher-pass';
+
+const { setUser, TEACHER } = await import('../lib/auth.js');
+await setUser({ username: TEACHER, name: 'Teacher', password: DEV_PASSWORD });
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'api');
 const handlers = {};
@@ -38,4 +41,4 @@ http.createServer(async (req, res) => {
   if (!handlers[name]) { res.writeHead(404); return res.end(); }
   try { await handlers[name](req, adapt(req, res)); }
   catch (e) { console.error(e); res.writeHead(500); res.end(); }
-}).listen(port, '127.0.0.1', () => console.log(`score API (memory) on http://127.0.0.1:${port} · registration code: ${process.env.TEACHER_KEY}`));
+}).listen(port, '127.0.0.1', () => console.log(`score API (memory) on http://127.0.0.1:${port} · login: ${TEACHER} / ${DEV_PASSWORD} (local only)`));
