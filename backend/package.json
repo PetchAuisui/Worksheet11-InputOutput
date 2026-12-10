@@ -1,0 +1,12 @@
+{
+  "name": "worksheet11-scores",
+  "private": true,
+  "description": "Score API for worksheet 11 (input/output, self-driving car). Runs on Vercel Functions with Vercel Blob storage.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.9.0"
+  }
+}
