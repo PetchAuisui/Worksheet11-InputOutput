@@ -16,6 +16,8 @@
   const fmt = s => { s = Math.max(0, Math.round(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
   const when = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
   const norm = s => String(s ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+  // every class is ม.4/<room>; older or hand-typed values like "4/2" are shown the same way
+  const clsOf = c => { const m = String(c ?? '').match(/(\d{1,2})\s*$/); return m ? 'ม.4/' + m[1] : String(c ?? '').trim(); };
   const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 
   function msg(t, kind) {
@@ -45,7 +47,7 @@
     const all = students(rows);
     const classes = [...new Set(all.map(s => s.f.cls.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'th', { numeric: true }));
     const selEl = $('#fCls'), cur = selEl.value;
-    selEl.innerHTML = '<option value="">ทุกชั้น</option>' + classes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    selEl.innerHTML = '<option value="">ทุกห้อง</option>' + classes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
     selEl.value = classes.includes(cur) ? cur : '';
     const q = norm($('#fQ').value);
     const list = all
@@ -60,7 +62,7 @@
     const n = list.length;
     const avg = n ? list.reduce((t, s) => t + s.f.score, 0) / n : 0;
     const p1 = list.filter(s => s.pS1).length, pa = list.filter(s => s.pA1).length;
-    const scope = selEl.value ? `ชั้น ${selEl.value}` : 'ทุกชั้น';
+    const scope = selEl.value ? `ห้อง ${selEl.value}` : 'ทุกห้อง';
     $('#find').textContent = n ? `${scope}: ผ่าน S1 ${pct(p1, n)}% จากนักเรียน ${n} คน` : `${scope}: ยังไม่มีผลส่งงาน`;
     $('#figs').innerHTML = [
       [n, 'คน', 'ส่งงานแล้ว'],
@@ -103,6 +105,9 @@
         <td>${s.n > 1 ? `${s.n} ครั้ง · ล่าสุด ${s.l.score}/12` : '–'}</td></tr>`;
     }).join('') : `<tr><td colspan="10" class="empty">${rows.length ? 'ไม่พบนักเรียนตามที่กรอง' : 'ยังไม่มีนักเรียนส่งงาน'}</td></tr>`;
     view.list = list;
+    view.all = all;
+    $('#bXlsx span').textContent = `ดาวน์โหลด Excel ${selEl.value ? selEl.value : 'ทุกห้อง'}`;
+    $('#bXlsx').disabled = !all.some(s => !selEl.value || s.f.cls.trim() === selEl.value);
   }
 
   async function load(quiet) {
@@ -118,6 +123,7 @@
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const data = await r.json();
       rows = Array.isArray(data.rows) ? data.rows.filter(x => x && typeof x === 'object') : [];
+      for (const r of rows) r.cls = clsOf(r.cls);
       authed(true); view();
       $('#upd').textContent = 'อัปเดตล่าสุด ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     } catch (e) {
@@ -125,11 +131,47 @@
     } finally { busy = false; }
   }
 
-  function csv() {
-    const head = ['ชั้น', 'เลขที่', 'ชื่อ-สกุล', 'คะแนนครั้งแรก', 'S1', 'A1', 'เวลาที่ใช้', 'ส่งเมื่อ', 'จำนวนครั้งที่ส่ง', 'คะแนนครั้งล่าสุด', 'เปิดเฉลยก่อนส่ง'];
-    const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const lines = (view.list || []).map(s => [s.f.cls, s.f.no, s.f.name, s.f.score, `${s.s1.level} ${s.s1.label}`, `${s.a1.level} ${s.a1.label}`, fmt(s.f.used), when(s.f.at), s.n, s.l.score, s.seen ? 'ใช่' : ''].map(q).join(','));
-    return [head.map(q).join(','), ...lines].join('\r\n');
+  /* ---------- export: one row per student, first submission is the official score ---------- */
+  const HEAD = ['ชั้น', 'เลขที่', 'ชื่อ-สกุล', 'คะแนน (เต็ม 12)', 'S1 ระดับ', 'S1 ผล', 'A1 ระดับ', 'A1 ผล', 'ผ่านเกณฑ์',
+    'เวลาที่ใช้ (นาที:วินาที)', 'ส่งเมื่อ', 'ส่งกี่ครั้ง', 'คะแนนครั้งล่าสุด', 'เปิดเฉลยก่อนส่ง',
+    ...T.flatMap(t => [`${t.name} (เข้า)`, `${t.name} (ออก)`])];
+  const numOr = v => /^\d+$/.test(String(v ?? '').trim()) ? +v : String(v ?? '').trim();
+  const stamp = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }); };
+  const byNo = (a, b) => (parseInt(a.f.no, 10) || 999) - (parseInt(b.f.no, 10) || 999) || a.f.name.localeCompare(b.f.name, 'th');
+  const verdict = s => s.pS1 && s.pA1 ? 'ผ่าน' : s.pS1 ? 'ไม่ผ่าน A1' : s.pA1 ? 'ไม่ผ่าน S1' : 'ไม่ผ่าน S1 และ A1';
+  const rowOf = s => [s.f.cls, numOr(s.f.no), s.f.name, s.f.score, s.s1.level, s.s1.label, s.a1.level, s.a1.label, verdict(s),
+    fmt(s.f.used), stamp(s.f.at), s.n, s.l.score, s.seen ? 'ใช่' : '',
+    ...T.flatMap(t => ['in', 'out'].map(sd => s.f.marks && s.f.marks[`${t.key}-${sd}`] ? 1 : 0))];
+
+  function sheetOf(cls, list) {
+    const n = list.length, p1 = list.filter(s => s.pS1).length, pa = list.filter(s => s.pA1).length;
+    const avg = n ? (list.reduce((t, s) => t + s.f.score, 0) / n).toFixed(1) : '0';
+    return {
+      name: cls || 'ไม่ระบุห้อง',
+      title: `คะแนนใบงานที่ 11 ข้อมูลเข้า–ข้อมูลออก · ${cls ? 'ห้อง ' + cls : 'ไม่ระบุห้อง'}`,
+      note: `ส่งงาน ${n} คน · คะแนนเฉลี่ย ${avg}/12 · ผ่าน S1 ${p1} คน · ผ่าน A1 ${pa} คน · คะแนนใช้ผลการส่งครั้งแรก`
+        + ` · เกณฑ์ S1 ผ่านระดับ ${R.passS1} ขึ้นไป, A1 ผ่านระดับ ${R.passA1} ขึ้นไป · ดาวน์โหลดเมื่อ ${new Date().toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}`,
+      head: HEAD,
+      rows: list.map(rowOf),
+      cols: [10, 7, 30, 10, 8, 16, 8, 20, 18, 13, 18, 8, 11, 11, ...T.flatMap(() => [13, 13])],
+      center: [0, 1, 3, 4, 6, 8, 9, 11, 12, 13, ...T.flatMap((_, i) => [14 + i * 2, 15 + i * 2])]
+    };
+  }
+
+  function downloadXlsx() {
+    const want = $('#fCls').value;
+    const all = (view.all || []).filter(s => !want || s.f.cls.trim() === want);
+    if (!all.length) return;
+    const groups = new Map();
+    for (const s of all) { const c = s.f.cls.trim(); if (!groups.has(c)) groups.set(c, []); groups.get(c).push(s); }
+    const sheets = [...groups].sort((a, b) => (a[0] ? 0 : 1) - (b[0] ? 0 : 1) || a[0].localeCompare(b[0], 'th', { numeric: true })).map(([c, l]) => sheetOf(c, l.sort(byNo)));
+    const blob = window.XLSX.book(sheets);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `คะแนนใบงาน11-${(want || 'ทุกห้อง').replace(/[\\/:*?"<>|]/g, '-')}-${new Date().toLocaleDateString('en-CA')}.xlsx`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
 
   $('#keyF').addEventListener('submit', e => {
@@ -144,17 +186,13 @@
   $('#fQ').addEventListener('input', view);
   $('#bCopy').addEventListener('click', async () => {
     const sp = $('#bCopy span');
-    try { await navigator.clipboard.writeText(csv().replace(/"/g, '').replace(/,/g, '\t')); sp.textContent = 'คัดลอกแล้ว'; }
+    const cellTxt = v => String(v ?? '').replace(/[\t\r\n]+/g, ' ');
+    const tsv = [HEAD, ...(view.list || []).map(rowOf)].map(r => r.map(cellTxt).join('\t')).join('\n');
+    try { await navigator.clipboard.writeText(tsv); sp.textContent = 'คัดลอกแล้ว'; }
     catch (e) { sp.textContent = 'คัดลอกไม่ได้'; }
     setTimeout(() => { sp.textContent = 'คัดลอก'; }, 1800);
   });
-  $('#bCsv').addEventListener('click', () => {
-    const url = URL.createObjectURL(new Blob(['﻿' + csv()], { type: 'text/csv;charset=utf-8' }));
-    const a = document.createElement('a');
-    a.href = url; a.download = `ใบงาน11-คะแนน-${new Date().toLocaleDateString('en-CA')}.csv`;
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
-  });
+  $('#bXlsx').addEventListener('click', downloadXlsx);
   function arm() {
     clearInterval(timer);
     if ($('#fAuto').checked) timer = setInterval(() => { if (!document.hidden && key) load(true); }, 20000);

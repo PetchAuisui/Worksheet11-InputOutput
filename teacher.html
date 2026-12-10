@@ -72,14 +72,14 @@
     <section class="panel tbl">
       <div class="tbar">
         <h3>รายชื่อนักเรียน</h3>
-        <label class="sel"><span class="sr">กรองตามชั้น</span><select id="fCls"></select></label>
+        <label class="sel"><span class="sr">เลือกห้อง</span><select id="fCls"></select></label>
         <label class="srch"><span class="sr">ค้นหาชื่อ</span><input id="fQ" type="search" placeholder="ค้นหาชื่อหรือเลขที่"></label>
         <button type="button" class="btn btn-ghost" id="bCopy"><svg><use href="#i-copy"/></svg><span>คัดลอก</span></button>
-        <button type="button" class="btn btn-ghost" id="bCsv"><svg><use href="#i-down"/></svg>CSV</button>
+        <button type="button" class="btn btn-xlsx" id="bXlsx"><svg><use href="#i-down"/></svg><span>ดาวน์โหลด Excel</span></button>
       </div>
       <div class="scroll">
         <table class="stack" id="tab">
-          <thead><tr><th>ชั้น</th><th class="num">เลขที่</th><th>ชื่อ-สกุล</th><th class="num">คะแนน</th><th>ช่องที่ถูก</th><th>S1</th><th>A1</th><th class="num">เวลาที่ใช้</th><th>ส่งเมื่อ</th><th>ส่งแก้</th></tr></thead>
+          <thead><tr><th>ห้อง</th><th class="num">เลขที่</th><th>ชื่อ-สกุล</th><th class="num">คะแนน</th><th>ช่องที่ถูก</th><th>S1</th><th>A1</th><th class="num">เวลาที่ใช้</th><th>ส่งเมื่อ</th><th>ส่งแก้</th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
@@ -90,6 +90,7 @@
 </main>
 
 <script src="js/data.js"></script>
+<script src="js/xlsx.js"></script>
 <script src="js/teacher.js"></script>
 </body>
 </html>
