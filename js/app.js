@@ -251,10 +251,6 @@
   const lvA1 = late => R.a1.find(r => late <= r.lateMax);
   const hhmm = ms => new Date(ms).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
 
-  $('#rub').innerHTML = `<b>เกณฑ์ S1</b> ผ่านระดับ ${R.passS1} ขึ้นไป: `
-    + R.s1.map((r, i) => `${r.min}–${i ? R.s1[i - 1].min - 1 : SLOTS.length} ช่อง = ${r.level} ${esc(r.label)}`).join(' · ')
-    + `<br><b>เกณฑ์ A1</b> ผ่านระดับ ${R.passA1} ขึ้นไป: ` + R.a1.map(r => `${esc(r.label)} = ${r.level}`).join(' · ');
-
   /* the buttons settle the answer themselves: Chrome may skip a dialog's close event after it is reopened */
   let askRes = null;
   function endAsk(v) {

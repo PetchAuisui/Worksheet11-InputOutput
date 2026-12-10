@@ -363,9 +363,6 @@ body.dragging{cursor:grabbing;user-select:none}
   .tp{width:40px}
 }
 
-/* ---------- rubric line ---------- */
-.rub{grid-column:1/-1;margin:0;font-size:14px;color:var(--muted);line-height:1.6}
-.rub b{color:var(--ink);font-weight:600}
 .psum{display:none}
 
 /* ---------- dialogs ---------- */
