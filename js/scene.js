@@ -190,6 +190,7 @@
     b.setAttribute('aria-pressed', String(on));
     b.querySelector('use').setAttribute('href', on ? '#i-pause' : '#i-play');
     b.querySelector('span').textContent = on ? 'เล่นต่อเนื่อง' : 'เล่นทีละหัวข้อ';
+    b.setAttribute('aria-label', on ? 'หยุดเล่นสถานการณ์ต่อเนื่อง' : 'เล่นสถานการณ์ต่อเนื่อง');
     if (on && (scene.dataset.phase === 'ask' || scene.dataset.phase === 'act')) { clearTimeout(timer); timer = setTimeout(() => play((cur + 1) % T.length), 1200); }
     if (!on) clearTimeout(timer);
   }

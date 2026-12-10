@@ -37,8 +37,8 @@
 <header class="top">
   <div class="top-in">
     <div class="ttl">
-      <h1>ใบงานที่ 11 ข้อมูลเข้า–ข้อมูลออก</h1>
-      <p class="sub">ระบบรถยนต์อัตโนมัติ · รายวิชาเทคโนโลยีและวิทยาการคำนวณ ม.4</p>
+      <h1><span class="nw">ใบงานที่ 11</span> <span class="nw">ข้อมูลเข้า–ข้อมูลออก</span></h1>
+      <p class="sub">ระบบรถยนต์อัตโนมัติ<span class="course"> · รายวิชาเทคโนโลยีและวิทยาการคำนวณ ม.4</span></p>
       <p class="how">นำข้อความใน 12 กล่อง ไปวางในช่อง <b class="kin">ข้อมูลเข้า</b> และ <b class="kout">ข้อมูลออก</b> ให้ครบทั้ง 6 หัวข้อ</p>
       <p class="psum" id="pSum"></p>
     </div>
@@ -71,7 +71,7 @@
         <div class="hud-nav">
           <div class="tps" id="tps" role="group" aria-label="เลือกสถานการณ์"></div>
           <span class="now" id="hTopic"></span>
-          <button type="button" class="auto" id="bAuto" aria-pressed="true"><svg><use href="#i-pause"/></svg><span>เล่นต่อเนื่อง</span></button>
+          <button type="button" class="auto" id="bAuto" aria-pressed="true" aria-label="หยุดเล่นสถานการณ์ต่อเนื่อง"><svg><use href="#i-pause"/></svg><span>เล่นต่อเนื่อง</span></button>
         </div>
         <div class="io io-in">
           <span class="io-k"><svg><use href="#i-gap" id="hIco"/></svg><span class="lab">ข้อมูลเข้า</span><em id="hSensor"></em></span>
@@ -124,14 +124,14 @@
 <div class="sr" aria-live="polite" id="live"></div>
 
 <dialog class="dlg" id="dAsk" aria-labelledby="askT">
-  <form method="dialog" class="dlg-in">
+  <div class="dlg-in">
     <h2 class="dlg-t" id="askT"></h2>
     <p class="dlg-m" id="askM"></p>
     <div class="dlg-a">
-      <button class="btn btn-ghost" value="no" id="askNo">ยกเลิก</button>
-      <button class="btn btn-go" value="yes" id="askYes">ตกลง</button>
+      <button type="button" class="btn btn-ghost" id="askNo">ยกเลิก</button>
+      <button type="button" class="btn btn-go" id="askYes">ตกลง</button>
     </div>
-  </form>
+  </div>
 </dialog>
 
 <dialog class="dlg dlg-r" id="dRes" aria-labelledby="resT">

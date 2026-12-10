@@ -11,6 +11,7 @@
   const BY = Object.fromEntries(CARDS.map(c => [c.id, c]));
   const SLOTS = CARDS.map(c => c.id); // ช่องในตารางใช้ id เดียวกับกล่องที่ถูกต้อง
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const fine = matchMedia('(pointer: fine)');
 
   /* ---------- state ---------- */
   const fresh = (k = {}) => ({
@@ -63,7 +64,7 @@
       el.classList.toggle('target', !!sel && !fixed(k) && id !== sel);
       let h = id
         ? cardHTML(id) + (movable(id) ? `<button type="button" class="rm" data-rm="${id}" aria-label="นำกล่องออกจากช่อง"><svg><use href="#i-x"/></svg></button>` : '')
-        : `<button type="button" class="ph"${S.locked ? ' disabled' : ''}>วาง${sideName(k)}</button>`;
+        : `<button type="button" class="ph"${S.locked ? ' disabled' : ''}>${S.locked ? 'ไม่ได้วาง' : 'วาง' + sideName(k)}</button>`;
       if (m === true) h += '<span class="mk" role="img" aria-label="ถูก"><svg><use href="#i-check"/></svg></span>';
       if (m === false) h += '<span class="mk" role="img" aria-label="ผิด"><svg><use href="#i-x"/></svg></span>';
       if (S.reveal && id !== k) h += `<p class="ans"><b>เฉลย</b>${esc(BY[k].text)}</p>`;
@@ -87,7 +88,7 @@
     $('#hint').textContent = peeked ? 'เปิดเฉลยแล้ว ใบงานนี้ส่งไม่ได้ กด “เริ่มใหม่” เพื่อทำอีกครั้ง'
       : S.locked ? 'ส่งงานแล้ว ดูผล หรือแก้เฉพาะช่องที่ผิดได้'
       : sel ? (slotOf(sel) ? `ย้าย “${BY[sel].text}” → แตะช่องอื่น หรือแตะถาดนี้เพื่อนำกลับ` : `เลือก “${BY[sel].text}” → แตะช่องในตารางเพื่อวาง`)
-      : 'แตะกล่องข้อความ แล้วแตะช่องในตารางเพื่อวาง (ใช้เมาส์ลากได้)';
+      : fine.matches ? 'คลิกกล่องข้อความแล้วคลิกช่องในตาราง หรือลากไปวางก็ได้' : 'แตะกล่องข้อความ แล้วแตะช่องในตารางเพื่อวาง';
     $('#tray').classList.toggle('has-sel', !!sel);
     $('#bSubmit').disabled = peeked;
     $('#bSubmit span').textContent = peeked ? 'เปิดเฉลยแล้ว' : S.attempts.length && S.locked ? 'ดูผลการตรวจ' : `ส่งงาน ${n}/12`;
@@ -251,13 +252,25 @@
     + R.s1.map((r, i) => `${r.min}–${i ? R.s1[i - 1].min - 1 : SLOTS.length} ช่อง = ${r.level} ${esc(r.label)}`).join(' · ')
     + `<br><b>เกณฑ์ A1</b> ผ่านระดับ ${R.passA1} ขึ้นไป: ` + R.a1.map(r => `${esc(r.label)} = ${r.level}`).join(' · ');
 
-  function ask(title, msg, yes, no) {
+  /* the buttons settle the answer themselves: Chrome may skip a dialog's close event after it is reopened */
+  let askRes = null;
+  function endAsk(v) {
+    const r = askRes; askRes = null;
     const d = $('#dAsk');
+    if (d.open) d.close();
+    if (r) r(v);
+  }
+  function ask(title, msg, yes, no) {
+    endAsk(false);
     $('#askT').textContent = title; $('#askM').textContent = msg;
     $('#askYes').textContent = yes; $('#askNo').textContent = no;
-    d.returnValue = ''; d.showModal();
-    return new Promise(res => d.addEventListener('close', () => res(d.returnValue === 'yes'), { once: true }));
+    $('#dAsk').showModal();
+    return new Promise(res => { askRes = res; });
   }
+  $('#askYes').addEventListener('click', () => endAsk(true));
+  $('#askNo').addEventListener('click', () => endAsk(false));
+  $('#dAsk').addEventListener('cancel', e => { e.preventDefault(); endAsk(false); });
+  $('#dAsk').addEventListener('close', () => endAsk(false));
 
   async function submit() {
     if (S.attempts.length && S.locked) { showResult(false); return; }
@@ -375,7 +388,7 @@
     d.addEventListener('click', e => {
       if (e.detail === 0) return;
       const r = d.getBoundingClientRect();
-      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) { if (d.id === 'dAsk') endAsk(false); else d.close(); }
     });
   }
   if (S.attempts.length) showResult(false, false);
