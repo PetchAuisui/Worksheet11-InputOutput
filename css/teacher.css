@@ -3,8 +3,6 @@
 
 .tpage{padding-bottom:0}
 .t-top{grid-template-columns:minmax(0,1fr) auto;align-items:center}
-.keyf{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
-.keyf .f input{width:230px}
 .live{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 .upd{font-size:14px;color:#cfe0ff;font-variant-numeric:tabular-nums}
 .chk{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:#fff;min-height:36px;cursor:pointer}
@@ -87,8 +85,6 @@
 @media (max-width:600px){
   .t-top{grid-template-columns:minmax(0,1fr)}
   .live{justify-content:flex-start}
-  .keyf .f{flex:1}
-  .keyf .f input{width:100%}
   .tmain{padding-top:16px}
   .br{grid-template-columns:minmax(0,1fr) 44px 44px;row-gap:2px}
   .br-n{grid-column:1/-1}
@@ -113,3 +109,27 @@
 .seen{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--outBg);color:var(--out);white-space:nowrap}
 .btn-xlsx{background:#107c41;color:#fff}
 .btn-xlsx:hover{background:#0b5f31}
+
+/* ---------- teacher accounts ---------- */
+.me{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:#fff}
+.me svg{font-size:18px}
+.auth{display:grid;justify-items:center;padding:12px 0 8px}
+.auth[hidden]{display:none}
+.auth-card{width:min(440px,100%);border:1px solid var(--line);border-radius:16px;background:var(--card);padding:8px 22px 22px;box-shadow:0 10px 30px light-dark(#0b4aa81a,#0006)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1.5px solid var(--line);margin:0 -22px 16px}
+.tabs button{border:0;background:none;min-height:48px;font:600 16px var(--display);color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1.5px}
+.tabs button[aria-selected=true]{color:var(--in);border-bottom-color:var(--in)}
+.af{display:grid;gap:12px}
+.af[hidden]{display:none}
+.af h2{margin:0;font:700 24px/1.2 var(--display)}
+.af-sub{margin:-6px 0 4px;color:var(--muted);font-size:14px}
+.fl{display:grid;gap:4px;font-size:14px;font-weight:600}
+.fl input{height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px;font-weight:400}
+.fl input:focus-visible{outline:3px solid var(--in);outline-offset:1px;border-color:var(--in)}
+.fl small{font-weight:400;color:var(--muted);font-size:13px}
+.aerr{margin:0;min-height:0;color:var(--bad);font-weight:500;font-size:14px}
+.aerr:empty{display:none}
+.anote{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--inBg);color:var(--in);font-size:14px;font-weight:500}
+.af .btn-go{margin-top:4px}
+.af input:disabled,.af button:disabled{opacity:.6}
+.late{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;font-size:12px;font-weight:700;background:var(--badBg);color:var(--bad);font-family:var(--display)}

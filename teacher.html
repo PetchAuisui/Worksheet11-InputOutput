@@ -23,6 +23,7 @@
     <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6"/><path d="M4.6 15a8 8 0 1 0 1.9-8.3L4 10"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
   </defs>
 </svg>
@@ -33,21 +34,49 @@
       <h1><span class="nw">รวมคะแนน</span> <span class="nw">ใบงานที่ 11</span></h1>
       <p class="sub">ข้อมูลเข้า–ข้อมูลออก · ระบบรถยนต์อัตโนมัติ</p>
     </div>
-    <form class="keyf" id="keyF" autocomplete="off">
-      <label class="f"><span>รหัสครู</span><input id="fKey" type="password" placeholder="รหัสที่ตั้งไว้บน Vercel" autocomplete="current-password"></label>
-      <button type="submit" class="btn btn-light">เข้าดูคะแนน</button>
-    </form>
     <div class="live" id="liveBar" hidden>
+      <span class="me"><svg><use href="#i-user"/></svg><span id="tName"></span></span>
       <span class="upd" id="upd"></span>
-      <label class="chk"><input type="checkbox" id="fAuto" checked> อัปเดตทุก 20 วินาที</label>
+      <label class="chk"><input type="checkbox" id="fAuto" checked> อัปเดตทุก 30 วินาที</label>
       <button type="button" class="btn btn-sm btn-light" id="bRefresh"><svg><use href="#i-reset"/></svg>รีเฟรช</button>
-      <button type="button" class="btn btn-sm btn-out" id="bOut"><svg><use href="#i-lock"/></svg>ออก</button>
+      <button type="button" class="btn btn-sm btn-out" id="bOut"><svg><use href="#i-lock"/></svg>ออกจากระบบ</button>
     </div>
   </div>
 </header>
 
 <main class="tmain">
-  <p class="msg" id="msg">ใส่รหัสครูด้านบนเพื่อดูคะแนนของนักเรียน</p>
+  <p class="msg" id="msg" hidden></p>
+
+  <section class="auth" id="auth" hidden aria-label="บัญชีครู">
+    <div class="auth-card">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tabIn" aria-selected="true" aria-controls="fIn">เข้าสู่ระบบ</button>
+        <button type="button" role="tab" id="tabUp" aria-selected="false" aria-controls="fUp">สร้างบัญชีครู</button>
+      </div>
+      <p class="anote" id="aNote" hidden></p>
+
+      <form class="af" id="fIn" role="tabpanel" aria-labelledby="tabIn" novalidate>
+        <h2>เข้าสู่ระบบครู</h2>
+        <p class="af-sub">เข้าสู่ระบบเพื่อดูคะแนนและดาวน์โหลด Excel ของแต่ละห้อง</p>
+        <label class="fl"><span>ชื่อผู้ใช้</span><input id="inUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+        <label class="fl"><span>รหัสผ่าน</span><input id="inPass" name="password" type="password" autocomplete="current-password" required></label>
+        <p class="aerr" id="inErr" role="alert"></p>
+        <button type="submit" class="btn btn-go">เข้าสู่ระบบ</button>
+      </form>
+
+      <form class="af" id="fUp" role="tabpanel" aria-labelledby="tabUp" novalidate hidden>
+        <h2>สร้างบัญชีครู</h2>
+        <p class="af-sub">ใช้รหัสลงทะเบียนที่ได้จากผู้ดูแลเว็บ สร้างครั้งเดียวแล้วเข้าสู่ระบบได้ทุกเครื่อง</p>
+        <label class="fl"><span>ชื่อที่แสดง</span><input id="upName" name="name" autocomplete="name" placeholder="เช่น ครูสมชาย" maxlength="60"></label>
+        <label class="fl"><span>ชื่อผู้ใช้</span><input id="upUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required><small>ภาษาอังกฤษตัวเล็ก ตัวเลข จุด หรือขีด 3–32 ตัว</small></label>
+        <label class="fl"><span>รหัสผ่าน</span><input id="upPass" name="password" type="password" autocomplete="new-password" minlength="8" required><small>อย่างน้อย 8 ตัวอักษร</small></label>
+        <label class="fl"><span>ยืนยันรหัสผ่าน</span><input id="upPass2" type="password" autocomplete="new-password" required></label>
+        <label class="fl"><span>รหัสลงทะเบียน</span><input id="upCode" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
+        <p class="aerr" id="upErr" role="alert"></p>
+        <button type="submit" class="btn btn-go">สร้างบัญชีและเข้าสู่ระบบ</button>
+      </form>
+    </div>
+  </section>
 
   <div id="board" hidden>
     <section class="find">
