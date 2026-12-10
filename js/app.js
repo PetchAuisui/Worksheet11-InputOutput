@@ -231,10 +231,21 @@
   setInterval(tick, 500);
 
   /* ---------- student fields ---------- */
+  /* class is always ม.4/<room>: students type only the room number */
+  const CLS = 'ม.4/';
+  const roomOf = v => (String(v || '').match(/(\d{1,2})\s*$/) || [])[1] || '';
+  if (!S.attempts.length) { const r = roomOf(S.cls), c = r ? CLS + r : ''; if (c !== S.cls) { S.cls = c; save(); } }
   for (const [id, f] of [['fName', 'name'], ['fCls', 'cls'], ['fNo', 'no']]) {
     const el = document.getElementById(id);
-    el.value = S[f];
-    el.addEventListener('input', () => { S[f] = el.value; el.classList.remove('need'); save(); });
+    el.value = f === 'cls' ? roomOf(S.cls) : S[f];
+    el.addEventListener('input', () => {
+      if (f === 'cls') {
+        const d = el.value.replace(/\D/g, '').slice(0, 2);
+        if (d !== el.value) el.value = d;
+        S.cls = d ? CLS + d : '';
+      } else S[f] = el.value;
+      el.classList.remove('need'); save();
+    });
   }
   $('#who').addEventListener('submit', e => e.preventDefault());
 
@@ -274,9 +285,12 @@
   async function submit() {
     if (S.attempts.length && S.locked) { showResult(false); return; }
     if (S.peeked && !S.attempts.length) return;
-    if (!S.name.trim()) {
-      const f = $('#fName'); f.classList.add('need'); f.focus();
-      $('#hint').textContent = 'กรอกชื่อ-สกุลด้านบนก่อนส่งงาน'; say('กรอกชื่อ-สกุลก่อนส่งงาน');
+    const miss = [['fName', S.name.trim(), 'ชื่อ-สกุล'], ['fCls', roomOf(S.cls), 'ห้อง'], ['fNo', S.no.trim(), 'เลขที่']].filter(x => !x[1]);
+    if (miss.length) {
+      for (const [id] of miss) document.getElementById(id).classList.add('need');
+      document.getElementById(miss[0][0]).focus();
+      const m = 'กรอก' + miss.map(x => x[2]).join(' ') + 'ด้านบนก่อนส่งงาน';
+      $('#hint').textContent = m; say(m);
       return;
     }
     const n = Object.keys(S.place).length;

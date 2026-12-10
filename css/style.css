@@ -56,7 +56,13 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-lin
 .f input{height:44px;border:0;border-radius:9px;padding:0 12px;background:#fff;color:#121a2b;font-size:16px;width:100%}
 .f input::placeholder{color:#8a95ab}
 .f-name{width:220px}
-.f-cls{width:84px}
+.f-cls{width:96px}
+.pre{display:flex;align-items:center;height:44px;border-radius:9px;background:#fff;color:#121a2b;padding-left:10px;cursor:text}
+.pre b{font-weight:600;font-size:16px;white-space:nowrap}
+.f .pre input{height:100%;padding:0 8px 0 1px;background:none;border-radius:0 9px 9px 0}
+.pre:focus-within{outline:3px solid var(--yel);outline-offset:2px}
+.pre input:focus-visible{outline:none}
+.pre:has(input.need){box-shadow:0 0 0 3px var(--yel)}
 .f-no{width:70px}
 .f input.need{box-shadow:0 0 0 3px var(--yel)}
 .clock{display:flex;align-items:center;gap:10px;background:var(--sign2);border-radius:12px;padding:6px 10px 6px 6px;min-height:56px}
@@ -109,9 +115,10 @@ svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-lin
   .ttl h1{font-size:26px;margin-bottom:4px}
   .ttl .course{display:none}
   .ttl .how{font-size:14px;margin-top:4px}
-  .who{display:grid;grid-template-columns:minmax(0,1fr) 72px 56px;gap:6px}
+  .who{display:grid;grid-template-columns:minmax(0,1fr) 84px 56px;gap:6px}
   .f-name,.f-cls,.f-no{width:auto}
   .f input{height:42px;padding:0 10px}
+  .pre{height:42px;padding-left:8px}
   .clock{justify-self:stretch;min-height:48px;padding:4px 8px 4px 4px}
   .ring{width:38px;height:38px}
   .clock-t b{font-size:21px}
@@ -424,6 +431,8 @@ body.dragging{cursor:grabbing;user-select:none}
   .ttl .sub,.ttl .how,.f,.clock-t span{color:#000}
   .kin,.kout{background:none;color:#000;padding:0}
   .f input{border:1px solid #999}
+  .pre{border:1px solid #999}
+  .f .pre input{border:0}
   .clock{background:none;color:#000}
   .ring{display:none}
   .psum{display:block;margin:8px 0 0;font-weight:600}

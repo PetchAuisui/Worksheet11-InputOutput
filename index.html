@@ -44,7 +44,7 @@
     </div>
     <form class="who" id="who" autocomplete="off">
       <label class="f f-name"><span>ชื่อ-สกุล</span><input id="fName" name="name" type="text" placeholder="พิมพ์ชื่อ-สกุล" maxlength="60"></label>
-      <label class="f f-cls"><span>ชั้น</span><input id="fCls" name="cls" type="text" placeholder="ม.4/1" maxlength="8"></label>
+      <label class="f f-cls"><span>ชั้น</span><span class="pre"><b>ม.4/</b><input id="fCls" name="cls" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="1" maxlength="2" autocomplete="off"></span></label>
       <label class="f f-no"><span>เลขที่</span><input id="fNo" name="no" type="text" inputmode="numeric" placeholder="12" maxlength="3"></label>
     </form>
     <div class="clock" id="clock">
