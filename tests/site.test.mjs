@@ -110,3 +110,14 @@ test('teacher page uses accounts, not a shared password', () => {
 test('student page has no time-limit picker', () => {
   assert.ok(!read('index.html').includes('id="fMin"'));
 });
+test('student page has no answer key, and a teacher login button instead', () => {
+  const html = read('index.html'), js = read('js/app.js');
+  assert.ok(!html.includes('id="bReveal"') && !html.includes('เฉลย (ครู)'));
+  assert.ok(!/toggleReveal|bReveal|class="ans"/.test(js));
+  assert.match(html, /<aside class="teach"[\s\S]*?<a class="btn[^"]*" href="teacher\.html">[\s\S]*?เข้าสู่ระบบครู/);
+});
+test('the ม.4/ prefix never shrinks into the room number', () => {
+  const css = read('css/style.css');
+  assert.match(css, /\.pre b\{flex:none;/);
+  assert.match(css, /\.f \.pre input\{flex:1 1 0;min-width:0;width:auto;/);
+});
