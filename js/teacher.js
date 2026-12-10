@@ -48,7 +48,7 @@
       const lim = (f.minutes || D.minutes) * 60;
       const late = typeof f.late === 'boolean' ? f.late : f.used > lim;
       const s1 = lvS1(f.score), a1 = lvA1(Math.max(0, f.used - lim));
-      return { f, l, n: s.all.length, late, seen: s.all.some(r => r.seen), s1, a1, pS1: s1.level >= R.passS1, pA1: a1.level >= R.passA1 };
+      return { f, l, n: s.all.length, late, s1, a1, pS1: s1.level >= R.passS1, pA1: a1.level >= R.passA1 };
     });
   }
 
@@ -106,7 +106,7 @@
       const f = s.f;
       const dots = T.map(t => `<span class="pair">${['in', 'out'].map(sd => `<i class="${f.marks && f.marks[`${t.key}-${sd}`] ? 'y' : 'n'}"></i>`).join('')}</span>`).join('');
       return `<tr>
-        <td>${esc(f.cls) || '–'}</td><td class="num">${esc(f.no) || '–'}</td><td class="nm">${esc(f.name)}${s.seen ? ' <span class="seen" title="เปิดเฉลยบนเครื่องนี้ก่อนส่งงานครั้งแรก แล้วกดเริ่มใหม่">เคยเปิดเฉลย</span>' : ''}</td>
+        <td>${esc(f.cls) || '–'}</td><td class="num">${esc(f.no) || '–'}</td><td class="nm">${esc(f.name)}</td>
         <td class="num"><b>${f.score}</b>/12</td><td><span class="dots" role="img" aria-label="ถูก ${f.score} จาก 12 ช่อง">${dots}</span></td>
         <td><span class="lvb ${s.pS1 ? 'p' : 'f'}">${s.s1.level} ${esc(s.s1.label)}</span></td>
         <td><span class="lvb ${s.pA1 ? 'p' : 'f'}">${s.a1.level} ${esc(s.a1.label)}</span></td>
@@ -218,14 +218,14 @@
 
   /* ---------- export: one row per student, first submission is the official score ---------- */
   const HEAD = ['ชั้น', 'เลขที่', 'ชื่อ-สกุล', 'คะแนน (เต็ม 12)', 'S1 ระดับ', 'S1 ผล', 'A1 ระดับ', 'A1 ผล', 'ผ่านเกณฑ์',
-    'เวลาที่ใช้ (นาที:วินาที)', 'สถานะการส่ง', 'ส่งเมื่อ', 'ส่งกี่ครั้ง', 'คะแนนครั้งล่าสุด', 'เปิดเฉลยก่อนส่ง',
+    'เวลาที่ใช้ (นาที:วินาที)', 'สถานะการส่ง', 'ส่งเมื่อ', 'ส่งกี่ครั้ง', 'คะแนนครั้งล่าสุด',
     ...T.flatMap(t => [`${t.name} (เข้า)`, `${t.name} (ออก)`])];
   const numOr = v => /^\d+$/.test(String(v ?? '').trim()) ? +v : String(v ?? '').trim();
   const stamp = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }); };
   const byNo = (a, b) => (parseInt(a.f.no, 10) || 999) - (parseInt(b.f.no, 10) || 999) || a.f.name.localeCompare(b.f.name, 'th');
   const verdict = s => s.pS1 && s.pA1 ? 'ผ่าน' : s.pS1 ? 'ไม่ผ่าน A1' : s.pA1 ? 'ไม่ผ่าน S1' : 'ไม่ผ่าน S1 และ A1';
   const rowOf = s => [s.f.cls, numOr(s.f.no), s.f.name, s.f.score, s.s1.level, s.s1.label, s.a1.level, s.a1.label, verdict(s),
-    fmt(s.f.used), s.late ? 'Late' : 'ตรงเวลา', stamp(s.f.at), s.n, s.l.score, s.seen ? 'ใช่' : '',
+    fmt(s.f.used), s.late ? 'Late' : 'ตรงเวลา', stamp(s.f.at), s.n, s.l.score,
     ...T.flatMap(t => ['in', 'out'].map(sd => s.f.marks && s.f.marks[`${t.key}-${sd}`] ? 1 : 0))];
 
   function sheetOf(cls, list) {
@@ -238,8 +238,8 @@
         + ` · เกณฑ์ S1 ผ่านระดับ ${R.passS1} ขึ้นไป, A1 ผ่านระดับ ${R.passA1} ขึ้นไป · ดาวน์โหลดเมื่อ ${new Date().toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}`,
       head: HEAD,
       rows: list.map(rowOf),
-      cols: [10, 7, 30, 10, 8, 16, 8, 20, 18, 13, 12, 18, 8, 11, 11, ...T.flatMap(() => [13, 13])],
-      center: [0, 1, 3, 4, 6, 8, 9, 10, 12, 13, 14, ...T.flatMap((_, i) => [15 + i * 2, 16 + i * 2])]
+      cols: [10, 7, 30, 10, 8, 16, 8, 20, 18, 13, 12, 18, 8, 11, ...T.flatMap(() => [13, 13])],
+      center: [0, 1, 3, 4, 6, 8, 9, 10, 12, 13, ...T.flatMap((_, i) => [14 + i * 2, 15 + i * 2])]
     };
   }
 
