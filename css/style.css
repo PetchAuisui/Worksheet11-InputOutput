@@ -435,3 +435,13 @@ body.dragging{cursor:grabbing;user-select:none}
   .t-ic{background:#fff;color:#000;border:1px solid #000}
   .card{box-shadow:none}
 }
+
+/* ---------- sending scores to the teacher ---------- */
+.send{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 18px 12px;padding:10px 12px;border-radius:12px;font-size:14px;font-weight:500;background:var(--panel)}
+.send>svg{font-size:16px}
+.send[data-s=ok]{background:var(--okBg);color:var(--ok)}
+.send[data-s=fail]{background:var(--badBg);color:var(--bad)}
+.send .btn{margin-left:auto;min-height:36px}
+.tlink{grid-column:1/-1;margin:0;font-size:14px}
+.tlink a{color:var(--in)}
+@media print{.send,.tlink{display:none}}

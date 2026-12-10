@@ -14,10 +14,13 @@
   const fine = matchMedia('(pointer: fine)');
 
   /* ---------- state ---------- */
+  const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
   const fresh = (k = {}) => ({
+    cid: k.cid || newId(),
     seed: 1 + Math.floor(Math.random() * 2147483000), place: {}, marks: null,
     name: k.name || '', cls: k.cls || '', no: k.no || '', minutes: k.minutes || D.minutes,
-    startAt: null, attempts: [], locked: false, reveal: false, peeked: false
+    startAt: null, attempts: [], locked: false, reveal: false, peeked: false,
+    seen: !!(k.seen || k.peeked) // opened the answer key before a first submission, kept across “เริ่มใหม่”
   });
   function load() {
     try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s && s.place ? Object.assign(fresh(), s) : null; }
@@ -86,7 +89,7 @@
     }).join('');
     const peeked = S.peeked && !S.attempts.length;
     $('#hint').textContent = peeked ? 'เปิดเฉลยแล้ว ใบงานนี้ส่งไม่ได้ กด “เริ่มใหม่” เพื่อทำอีกครั้ง'
-      : S.locked ? 'ส่งงานแล้ว ดูผล หรือแก้เฉพาะช่องที่ผิดได้'
+      : S.locked ? (D.api && S.attempts.some(a => !a.sent && a.place) ? 'ส่งงานแล้ว แต่คะแนนยังไปไม่ถึงครู เปิดผลการตรวจแล้วกดส่งอีกครั้ง' : 'ส่งงานแล้ว ดูผล หรือแก้เฉพาะช่องที่ผิดได้')
       : sel ? (slotOf(sel) ? `ย้าย “${BY[sel].text}” → แตะช่องอื่น หรือแตะถาดนี้เพื่อนำกลับ` : `เลือก “${BY[sel].text}” → แตะช่องในตารางเพื่อวาง`)
       : fine.matches ? 'คลิกกล่องข้อความแล้วคลิกช่องในตาราง หรือลากไปวางก็ได้' : 'แตะกล่องข้อความ แล้วแตะช่องในตารางเพื่อวาง';
     $('#tray').classList.toggle('has-sel', !!sel);
@@ -286,9 +289,45 @@
     if (!S.startAt) S.startAt = at;
     S.marks = Object.fromEntries(SLOTS.map(k => [k, S.place[k] === k]));
     const score = SLOTS.filter(k => S.marks[k]).length;
-    S.attempts.push({ score, at, used: Math.round((at - S.startAt) / 1000) });
-    S.locked = true; sel = null; save(); render(); tick();
+    S.attempts.push({ score, at, used: Math.round((at - S.startAt) / 1000), place: { ...S.place }, sent: false });
+    S.locked = true; sel = null; save(); render(); tick(); lockWho();
     showResult(true);
+    sendAll();
+  }
+
+  /* ---------- send attempts to the teacher's score API ---------- */
+  let sending = false, sendErr = false;
+  function sendUI() {
+    const el = $('#rSend'), last = S.attempts[S.attempts.length - 1];
+    if (!D.api || !last) { el.hidden = true; return; }
+    el.hidden = false;
+    const ok = S.attempts.every(a => a.sent || !a.place);
+    el.dataset.s = ok ? 'ok' : sending ? 'wait' : sendErr ? 'fail' : 'wait';
+    $('#rSendT').textContent = ok ? 'ส่งคะแนนถึงครูแล้ว' : sending ? 'กำลังส่งคะแนนถึงครู…' : sendErr ? 'ยังส่งคะแนนถึงครูไม่ได้ ตรวจอินเทอร์เน็ตแล้วกดส่งอีกครั้ง' : 'รอส่งคะแนนถึงครู';
+    $('#rResend').hidden = ok || sending;
+  }
+  async function sendAll() {
+    if (!D.api || sending) return;
+    sending = true; sendErr = false; sendUI();
+    for (let i = 0; i < S.attempts.length; i++) {
+      const a = S.attempts[i];
+      if (a.sent || !a.place) continue;
+      try {
+        const r = await fetch(D.api.replace(/\/$/, '') + '/api/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ name: S.name, cls: S.cls, no: S.no, cid: S.cid, attempt: i + 1, used: a.used, minutes: S.minutes, seen: !!S.seen, place: a.place || {} })
+        });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        a.sent = true; save();
+      } catch (e) { sendErr = true; break; }
+    }
+    sending = false; sendUI(); renderTray();
+    say(sendErr ? 'ยังส่งคะแนนถึงครูไม่ได้' : 'ส่งคะแนนถึงครูแล้ว');
+  }
+  function lockWho() {
+    const done = S.attempts.length > 0;
+    for (const id of ['fName', 'fCls', 'fNo']) document.getElementById(id).readOnly = done;
   }
 
   const badge = (lab, ok) => `<span class="rb ${ok ? 'y' : 'n'}"><svg><use href="#i-${ok ? 'check' : 'x'}"/></svg>${lab}</span>`;
@@ -312,6 +351,7 @@
     $('#rRetry').textContent = S.attempts.length > 1 ? `ส่งแก้ครั้งที่ ${S.attempts.length} ถูก ${last.score}/12 · คะแนนและระดับบนบัตรใช้ผลการส่งครั้งแรก` : '';
     $('#rRetry').hidden = S.attempts.length < 2;
     $('#rFix').hidden = last.score === SLOTS.length || !S.locked;
+    sendUI();
     $('#pSum').textContent = `ส่งงาน ${hhmm(a0.at)} น. · ถูก ${a0.score}/12 · S1 ระดับ ${s1.level} ${s1.label} · A1 ระดับ ${a1.level} ${a1.label}`;
     const d = $('#dRes');
     if (open && !d.open) d.showModal();
@@ -362,7 +402,7 @@
       const msg = 'เฉลยใช้ตอนครูเฉลยร่วมกันในชั้นเรียน ระหว่างนี้ใบงานบนเครื่องนี้จะถูกล็อก'
         + (S.attempts.length ? ' แก้ไขต่อไม่ได้' : ' และส่งงานไม่ได้ ต้องกด “เริ่มใหม่” เพื่อทำอีกครั้ง');
       if (!(await ask('เปิดเฉลย?', msg, 'เปิดเฉลย', 'ยกเลิก'))) return;
-      if (!S.attempts.length) S.peeked = true;
+      if (!S.attempts.length) S.peeked = S.seen = true;
       S.locked = true;
     }
     S.reveal = true; sel = null; save(); render(); say('เปิดเฉลยแล้ว');
@@ -370,7 +410,7 @@
 
   async function reset() {
     if (!(await ask('เริ่มทำใหม่?', 'กล่องที่วางไว้ เวลา และผลการส่งบนเครื่องนี้จะถูกล้าง ชื่อ ชั้น และเลขที่ยังอยู่เหมือนเดิม', 'เริ่มใหม่', 'ยกเลิก'))) return;
-    S = fresh(S); sel = null; save();
+    S = fresh(S); sel = null; save(); lockWho(); sendUI();
     $('#fMin').value = String(S.minutes); $('#pSum').textContent = '';
     render(); tick();
     if (window.Scene) window.Scene.play(0);
@@ -388,6 +428,7 @@
   try { framed = window.self !== window.top; } catch (e) { framed = true; }
   if (framed) $('#rPrint').hidden = true;
   $('#rClose').addEventListener('click', () => $('#dRes').close());
+  $('#rResend').addEventListener('click', sendAll);
   for (const d of document.querySelectorAll('dialog')) {
     d.addEventListener('click', e => {
       if (e.detail === 0) return;
@@ -396,6 +437,8 @@
     });
   }
   if (S.attempts.length) showResult(false, false);
+  lockWho();
+  if (S.attempts.some(a => !a.sent && a.place)) setTimeout(sendAll, 800);
 
   window.App = {
     solved, count: T.length,
