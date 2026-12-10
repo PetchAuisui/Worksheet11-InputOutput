@@ -150,12 +150,12 @@
   function start(data) {
     session = { token: data.token, teacher: data.teacher, exp: Date.now() + (data.hours || 12) * 3600e3 - 60e3 };
     sess.set(session);
-    for (const id of ['inPass', 'upPass', 'upPass2', 'upCode']) $('#' + id).value = '';
+    $('#inPass').value = '';
     screen('board'); load(false);
   }
   function logout(note) {
     session = null; sess.set(null); rows = [];
-    screen('auth', note); tab('in');
+    screen('auth', note); aerr('in', '');
   }
   function aerr(form, text, focus) {
     $(`#${form}Err`).textContent = text || '';
@@ -164,20 +164,6 @@
   function lock(form, on) {
     for (const el of $(form).querySelectorAll('input,button')) el.disabled = on;
   }
-  function tab(which) {
-    const up = which === 'up';
-    $('#tabIn').setAttribute('aria-selected', String(!up)); $('#tabUp').setAttribute('aria-selected', String(up));
-    $('#fIn').hidden = up; $('#fUp').hidden = !up;
-    aerr('in', ''); aerr('up', '');
-  }
-  $('#tabIn').addEventListener('click', () => { tab('in'); $('#inUser').focus(); });
-  $('#tabUp').addEventListener('click', () => { tab('up'); $('#upName').focus(); });
-  $('.tabs').addEventListener('keydown', e => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    const next = $('#tabIn').getAttribute('aria-selected') === 'true' ? 'up' : 'in';
-    tab(next); $(next === 'up' ? '#tabUp' : '#tabIn').focus();
-  });
-
   $('#fIn').addEventListener('submit', async e => {
     e.preventDefault();
     const u = $('#inUser').value.trim(), p = $('#inPass').value;
@@ -187,33 +173,12 @@
       const { status, data } = await post('/api/login', { username: u, password: p });
       if (status === 200) { lock('#fIn', false); return start(data); }
       if (status === 401) aerr('in', 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
-      else if (status === 429) aerr('in', `ใส่รหัสผ่านผิดหลายครั้ง บัญชีนี้ถูกพักไว้ ลองใหม่ในอีก ${Math.ceil((data.retryAfter || 900) / 60)} นาที`);
+      else if (status === 429) aerr('in', `ใส่รหัสผ่านผิดหลายครั้ง บัญชีนี้ถูกพักไว้ ลองใหม่ในอีก ${Math.ceil((data.retryAfter || 300) / 60)} นาที`);
       else if (status === 503) aerr('in', 'ระบบยังตั้งค่าไม่ครบ แจ้งผู้ดูแลเว็บ');
       else aerr('in', 'เข้าสู่ระบบไม่ได้ ลองใหม่อีกครั้ง');
     } catch (err) { aerr('in', 'เชื่อมต่อระบบไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); }
     lock('#fIn', false);
     if ($('#inErr').textContent) $('#inPass').focus();
-  });
-
-  $('#fUp').addEventListener('submit', async e => {
-    e.preventDefault();
-    const name = $('#upName').value.trim(), u = $('#upUser').value.trim().toLowerCase();
-    const p = $('#upPass').value, p2 = $('#upPass2').value, code = $('#upCode').value.trim();
-    if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(u)) return aerr('up', 'ชื่อผู้ใช้ใช้ภาษาอังกฤษตัวเล็ก ตัวเลข จุด หรือขีด 3–32 ตัว', '#upUser');
-    if (p.length < 8) return aerr('up', 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร', '#upPass');
-    if (p !== p2) return aerr('up', 'ยืนยันรหัสผ่านไม่ตรงกัน', '#upPass2');
-    if (!code) return aerr('up', 'กรอกรหัสลงทะเบียนจากผู้ดูแลเว็บ', '#upCode');
-    aerr('up', ''); lock('#fUp', true);
-    try {
-      const { status, data } = await post('/api/register', { username: u, name, password: p, code });
-      if (status === 201) { lock('#fUp', false); return start(data); }
-      if (status === 403) aerr('up', 'รหัสลงทะเบียนไม่ถูกต้อง', '#upCode');
-      else if (status === 409) aerr('up', 'ชื่อผู้ใช้นี้มีคนใช้แล้ว ลองชื่ออื่น', '#upUser');
-      else if (status === 400) aerr('up', data.error === 'password' ? 'รหัสผ่านต้องยาว 8–200 ตัวอักษร' : 'ชื่อผู้ใช้ไม่ถูกรูปแบบ');
-      else if (status === 503) aerr('up', 'ระบบยังตั้งค่าไม่ครบ แจ้งผู้ดูแลเว็บ');
-      else aerr('up', 'สร้างบัญชีไม่ได้ ลองใหม่อีกครั้ง');
-    } catch (err) { aerr('up', 'เชื่อมต่อระบบไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); }
-    lock('#fUp', false);
   });
 
   /* ---------- export: one row per student, first submission is the official score ---------- */
