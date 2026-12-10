@@ -383,6 +383,10 @@
   $('#rFix').addEventListener('click', fixWrong);
   $('#rCopy').addEventListener('click', copyRes);
   $('#rPrint').addEventListener('click', () => { $('#dRes').close(); setTimeout(() => window.print(), 60); });
+  /* a hosted page runs in a sandboxed frame where printing is blocked; keep Print for the local file only */
+  let framed = true;
+  try { framed = window.self !== window.top; } catch (e) { framed = true; }
+  if (framed) $('#rPrint').hidden = true;
   $('#rClose').addEventListener('click', () => $('#dRes').close());
   for (const d of document.querySelectorAll('dialog')) {
     d.addEventListener('click', e => {
