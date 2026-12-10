@@ -1,11 +1,11 @@
 // POST /api/submit — a student's worksheet submission.
-// The server scores the placements itself, so the stored score never comes from the browser.
+// The server scores the placements itself and decides Late from the 5-minute limit.
 import { randomUUID } from 'node:crypto';
-import { put } from '@vercel/blob';
-import { cors, readBody, text, int, SLOTS, PREFIX } from '../lib/common.js';
+import { putJson } from '../lib/store.js';
+import { cors, readBody, text, int, cls, score, MINUTES, PREFIX } from '../lib/common.js';
 
 export default async function handler(req, res) {
-  if (cors(req, res)) return;
+  if (cors(req, res, 'POST,OPTIONS')) return;
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
 
   const b = readBody(req);
@@ -13,36 +13,31 @@ export default async function handler(req, res) {
   const name = text(b.name, 60);
   if (!name) return res.status(400).json({ error: 'name' });
 
-  const raw = b.place && typeof b.place === 'object' ? b.place : {};
-  const place = {};
-  for (const k of SLOTS) if (SLOTS.includes(raw[k])) place[k] = raw[k];
-  const marks = Object.fromEntries(SLOTS.map(k => [k, place[k] === k]));
-  const score = SLOTS.filter(k => marks[k]).length;
-
+  const s = score(b.place);
+  const used = int(b.used, 0, 86400);
   const rec = {
-    v: 1,
+    v: 2,
     id: randomUUID(),
     at: new Date().toISOString(),
     name,
-    cls: text(b.cls, 12),
-    no: text(b.no, 4),
+    cls: cls(b.cls),
+    no: text(b.no, 4).replace(/\D/g, ''),
     cid: text(b.cid, 40).replace(/[^a-zA-Z0-9-]/g, ''),
     attempt: int(b.attempt, 1, 99),
-    used: int(b.used, 0, 86400),
-    minutes: int(b.minutes, 1, 60),
+    used,
+    minutes: MINUTES,
+    late: used > MINUTES * 60,
     seen: b.seen === true,
-    score,
-    marks,
-    place
+    score: s.score,
+    marks: s.marks,
+    place: s.place
   };
 
   try {
-    await put(`${PREFIX}${Date.now()}-${rec.id}.json`, JSON.stringify(rec), {
-      access: 'private', addRandomSuffix: true, contentType: 'application/json'
-    });
+    await putJson(`${PREFIX}${Date.now()}-${rec.id}.json`, rec, { random: true });
   } catch (e) {
-    console.error('blob put failed', e && e.message);
+    console.error('store failed', e && e.message);
     return res.status(500).json({ error: 'store' });
   }
-  return res.status(200).json({ ok: true, id: rec.id, score, at: rec.at });
+  return res.status(200).json({ ok: true, id: rec.id, score: rec.score, late: rec.late, at: rec.at });
 }

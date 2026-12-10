@@ -1,31 +1,32 @@
 // Shared helpers for the worksheet 11 score API (Vercel Functions, Node runtime).
-import { createHash, timingSafeEqual } from 'node:crypto';
 
-// Answer key: each slot's correct card has the same id as the slot.
+// Answer key: each slot's correct card has the same id as the slot. Must match js/data.js.
 export const KEYS = ['gap', 'walk', 'light', 'curve', 'sun', 'voice'];
 export const SLOTS = KEYS.flatMap(k => [`${k}-in`, `${k}-out`]);
 export const PREFIX = 'ws11/subs/';
+// The time limit is fixed at 5 minutes; a sheet sent after that is Late. Must match `minutes` in js/data.js.
+export const MINUTES = 5;
 
-const ORIGINS = (process.env.ALLOWED_ORIGINS
+const ORIGINS = () => (process.env.ALLOWED_ORIGINS
   || 'https://petchauisui.github.io,http://127.0.0.1:8811,http://localhost:8811')
   .split(',').map(s => s.trim()).filter(Boolean);
 
 // Returns true when the request was a preflight and has been answered.
-export function cors(req, res) {
+export function cors(req, res, methods = 'GET,POST,OPTIONS') {
   const origin = req.headers.origin;
-  if (origin && ORIGINS.includes(origin)) {
+  if (origin && ORIGINS().includes(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
   }
-  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'content-type,x-teacher-key');
+  res.setHeader('Access-Control-Allow-Methods', methods);
+  res.setHeader('Access-Control-Allow-Headers', 'content-type,authorization');
   res.setHeader('Access-Control-Max-Age', '600');
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'OPTIONS') { res.status(204).end(); return true; }
   return false;
 }
 
-// The page posts JSON as text/plain so the browser skips the preflight.
+// The worksheet posts JSON as text/plain so the browser skips the preflight; the teacher page sends application/json.
 export function readBody(req) {
   let b = req.body;
   if (Buffer.isBuffer(b)) b = b.toString('utf8');
@@ -42,12 +43,14 @@ export const int = (v, lo, hi) => {
   return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : lo;
 };
 
-const digest = s => createHash('sha256').update(String(s)).digest();
+// Every class is ม.4/<room>; keep only the room number the student typed.
+export const cls = v => { const m = String(v ?? '').match(/(\d{1,2})\s*$/); return m ? `ม.4/${+m[1]}` : ''; };
 
-// 'ok' | 'bad' | 'unset'
-export function teacherKey(req) {
-  const want = process.env.TEACHER_KEY || '';
-  if (want.length < 4) return 'unset';
-  const got = req.headers['x-teacher-key'] || '';
-  return timingSafeEqual(digest(got), digest(want)) ? 'ok' : 'bad';
+/** Score a submission from where the cards were placed. Never trusts a score sent by the browser. */
+export function score(rawPlace) {
+  const raw = rawPlace && typeof rawPlace === 'object' ? rawPlace : {};
+  const place = {};
+  for (const k of SLOTS) if (SLOTS.includes(raw[k])) place[k] = raw[k];
+  const marks = Object.fromEntries(SLOTS.map(k => [k, place[k] === k]));
+  return { place, marks, score: SLOTS.filter(k => marks[k]).length };
 }

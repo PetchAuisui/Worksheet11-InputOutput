@@ -8,5 +8,12 @@
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "dev": "node scripts/dev.mjs"
+  },
+  "overrides": {
+    "zod": "^4.6.7"
   }
 }
