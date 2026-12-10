@@ -1,0 +1,16 @@
+{
+  "name": "worksheet11-inputoutput",
+  "private": true,
+  "description": "ใบงานที่ 11 ข้อมูลเข้า–ข้อมูลออก: static site (GitHub Pages) + score API (backend/, Vercel)",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\"",
+    "test:api": "npm --prefix backend test",
+    "test:all": "npm test && npm run test:api",
+    "lint": "node scripts/lint.mjs",
+    "smoke": "node scripts/smoke.mjs"
+  }
+}
