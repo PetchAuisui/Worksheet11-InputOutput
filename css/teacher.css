@@ -1,0 +1,113 @@
+/* Teacher score board: same road-sign band and tokens as the worksheet.
+   Reads top to bottom: the one-line finding, four figures, which topics went wrong, then the class list. */
+
+.tpage{padding-bottom:0}
+.t-top{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.keyf{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.keyf .f input{width:230px}
+.live{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.upd{font-size:14px;color:#cfe0ff;font-variant-numeric:tabular-nums}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:#fff;min-height:36px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--yel)}
+.btn-out{border-color:#ffffff55;color:#fff}
+.btn-out:hover{border-color:#fff}
+
+.tmain{max-width:1320px;margin:0 auto;padding:24px max(3vw,16px) 40px;display:grid;gap:20px}
+.msg{margin:0;padding:14px 16px;border-radius:12px;background:var(--panel);font-weight:500}
+.msg[data-k=err]{background:var(--badBg);color:var(--bad)}
+.msg[data-k=info]{background:var(--inBg);color:var(--in)}
+#board{display:grid;gap:20px}
+#board[hidden]{display:none}
+
+.find h2{margin:0 0 12px;font:700 clamp(22px,2.4vw,30px)/1.2 var(--display);text-wrap:balance}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.fig1{background:var(--panel);border-radius:12px;padding:14px 16px;display:grid;gap:2px}
+.fig1 b{font:700 34px/1.05 var(--display);font-variant-numeric:tabular-nums}
+.fig1 small{font-size:16px;font-weight:600;color:var(--muted);margin-left:2px}
+.fig1 span{font-size:14px;color:var(--muted)}
+
+.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px}
+.panel{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--card)}
+.panel h3{margin:0 0 2px;font:600 19px/1.25 var(--display)}
+.panel .note{background:none;padding:0;margin:2px 0 12px;font-size:14px;color:var(--muted);border-radius:0}
+
+.bars{display:grid;gap:8px}
+.br{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 44px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:14px}
+.br-n{display:flex;gap:8px;align-items:center;font-weight:500}
+.br-n svg{font-size:18px;color:var(--muted)}
+.br-b{height:12px;border-radius:6px;background:var(--panel);overflow:hidden}
+.br-b i{display:block;height:100%;border-radius:6px}
+.b-in{background:var(--in)}
+.b-out{background:var(--out)}
+.br-v{font-variant-numeric:tabular-nums;color:var(--muted);text-align:right}
+.legend{display:flex;gap:14px;align-items:center;margin:12px 0 0;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.lg-in{background:var(--in)}
+.lg-out{background:var(--out)}
+
+.dist{display:grid;gap:16px}
+.dl-n{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+.dl-bar{display:flex;height:28px;border-radius:8px;overflow:hidden;gap:2px;background:var(--panel)}
+.dl-bar i{display:grid;place-items:center;font:600 13px var(--display);font-style:normal;color:#fff;min-width:24px}
+.dl-k{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:13px;color:var(--muted)}
+.dl-k i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+.lv3{background:var(--ok)}
+.lv2{background:light-dark(#b7791f,#e0a63a)}
+.lv1{background:var(--bad)}
+.lv0{background:var(--line);color:var(--muted)!important}
+
+.tbl{padding-bottom:12px}
+.tbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.tbar h3{margin-right:auto}
+.tbar select,.tbar input{height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;font-size:15px}
+.tbar input{width:200px}
+.scroll{overflow-x:auto}
+.stack{width:100%;border-collapse:collapse;font-size:15px}
+.stack th{text-align:left;font-size:13px;font-weight:600;color:var(--muted);padding:8px 10px;border-bottom:1.5px solid var(--line);white-space:nowrap}
+.stack td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.stack .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stack td.nm{font-weight:500;min-width:160px}
+.stack td.empty{text-align:center;color:var(--muted);padding:28px 10px}
+.stack td:nth-child(n+8){white-space:nowrap;font-size:14px}
+.dots{display:inline-flex;gap:5px}
+.pair{display:inline-flex;gap:2px}
+.pair i{width:9px;height:16px;border-radius:2px}
+.pair i.y{background:var(--ok)}
+.pair i.n{background:transparent;box-shadow:inset 0 0 0 1.5px var(--bad)}
+.lvb{display:inline-block;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.lvb.p{background:var(--okBg);color:var(--ok)}
+.lvb.f{background:var(--badBg);color:var(--bad)}
+.back{margin:0;font-size:14px}
+.back a{color:var(--in)}
+
+@media (max-width:900px){
+  .two{grid-template-columns:minmax(0,1fr)}
+  .figs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:600px){
+  .t-top{grid-template-columns:minmax(0,1fr)}
+  .live{justify-content:flex-start}
+  .keyf .f{flex:1}
+  .keyf .f input{width:100%}
+  .tmain{padding-top:16px}
+  .br{grid-template-columns:minmax(0,1fr) 44px 44px;row-gap:2px}
+  .br-n{grid-column:1/-1}
+  .br .br-b{grid-column:1}
+  .br-b + .br-v{grid-column:2}
+  .tbar input{width:100%}
+  .tbar .sel,.tbar .srch{flex:1 1 140px}
+  .tbar select{width:100%}
+  /* the class list becomes one card per student */
+  .stack thead{display:none}
+  .stack,.stack tbody,.stack tr,.stack td{display:block}
+  .stack tr{border-bottom:1px solid var(--line);padding:12px 0;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+  .stack td{border:0;padding:0}
+  .stack td.nm{flex:1 1 0;min-width:0}
+  .stack td:nth-child(5){flex-basis:100%}
+  .stack td:nth-child(n+8){font-size:13px;color:var(--muted)}
+  .stack td:nth-child(8)::before{content:'ใช้เวลา '}
+  .stack td:nth-child(9)::before{content:'· ส่ง '}
+  .stack td:nth-child(10)::before{content:'· ส่งแก้ '}
+  .stack td.empty{flex-basis:100%}
+}
+.seen{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--outBg);color:var(--out);white-space:nowrap}

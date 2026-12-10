@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>รวมคะแนนใบงานที่ 11</title>
+<meta name="claude:search" content="หน้ารวมคะแนนสำหรับครูของใบงานเรื่องข้อมูลเข้าและข้อมูลออก ระบบรถยนต์อัตโนมัติ ครูใส่รหัสแล้วเห็นคะแนนนักเรียนทุกคน ร้อยละที่ผ่านเกณฑ์ S1 และ A1 หัวข้อที่ตอบผิดบ่อย กรองตามชั้น และดาวน์โหลดเป็น CSV คล้ายสมุดคะแนนหรือแดชบอร์ดผลการเรียน">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/teacher.css">
+</head>
+<body class="tpage">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-gap" viewBox="0 0 24 24"><rect x="2" y="9" width="7" height="6" rx="1.5"/><path d="M13 8.5a4 4 0 0 1 0 7M16.5 6a7.5 7.5 0 0 1 0 12M20 3.5a11 11 0 0 1 0 17"/></symbol>
+    <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13.5" cy="4.5" r="2"/><path d="M12.8 8.5 11 14.5l2.5 2.5.5 4.5M11 14.5 8.5 21M12.5 9.5 9 12l-1 2.5M12.8 9.5l2.7 3 2.5.5"/></symbol>
+    <symbol id="i-light" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="17" rx="3"/><circle cx="12" cy="6.3" r="1.5"/><circle cx="12" cy="10.5" r="1.5"/><circle cx="12" cy="14.7" r="1.5"/><path d="M12 19v3"/></symbol>
+    <symbol id="i-curve" viewBox="0 0 24 24"><path d="M5 22c0-7 4-9 7-11s5-4 5-9"/><path d="M13.5 4.2 17 1.8l2.8 3.3"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-voice" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6"/><path d="M4.6 15a8 8 0 1 0 1.9-8.3L4 10"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="top-in t-top">
+    <div class="ttl">
+      <h1><span class="nw">รวมคะแนน</span> <span class="nw">ใบงานที่ 11</span></h1>
+      <p class="sub">ข้อมูลเข้า–ข้อมูลออก · ระบบรถยนต์อัตโนมัติ</p>
+    </div>
+    <form class="keyf" id="keyF" autocomplete="off">
+      <label class="f"><span>รหัสครู</span><input id="fKey" type="password" placeholder="รหัสที่ตั้งไว้บน Vercel" autocomplete="current-password"></label>
+      <button type="submit" class="btn btn-light">เข้าดูคะแนน</button>
+    </form>
+    <div class="live" id="liveBar" hidden>
+      <span class="upd" id="upd"></span>
+      <label class="chk"><input type="checkbox" id="fAuto" checked> อัปเดตทุก 20 วินาที</label>
+      <button type="button" class="btn btn-sm btn-light" id="bRefresh"><svg><use href="#i-reset"/></svg>รีเฟรช</button>
+      <button type="button" class="btn btn-sm btn-out" id="bOut"><svg><use href="#i-lock"/></svg>ออก</button>
+    </div>
+  </div>
+</header>
+
+<main class="tmain">
+  <p class="msg" id="msg">ใส่รหัสครูด้านบนเพื่อดูคะแนนของนักเรียน</p>
+
+  <div id="board" hidden>
+    <section class="find">
+      <h2 id="find"></h2>
+      <div class="figs" id="figs"></div>
+    </section>
+
+    <section class="two">
+      <div class="panel">
+        <h3>ตอบถูกแต่ละหัวข้อ</h3>
+        <p class="note" id="topicNote"></p>
+        <div class="bars" id="bars"></div>
+        <p class="legend"><i class="lg-in"></i>ข้อมูลเข้า <i class="lg-out"></i>ข้อมูลออก</p>
+      </div>
+      <div class="panel">
+        <h3>ระดับสมรรถนะ (ผลส่งครั้งแรก)</h3>
+        <div class="dist" id="dist"></div>
+        <p class="note" id="rubNote"></p>
+      </div>
+    </section>
+
+    <section class="panel tbl">
+      <div class="tbar">
+        <h3>รายชื่อนักเรียน</h3>
+        <label class="sel"><span class="sr">กรองตามชั้น</span><select id="fCls"></select></label>
+        <label class="srch"><span class="sr">ค้นหาชื่อ</span><input id="fQ" type="search" placeholder="ค้นหาชื่อหรือเลขที่"></label>
+        <button type="button" class="btn btn-ghost" id="bCopy"><svg><use href="#i-copy"/></svg><span>คัดลอก</span></button>
+        <button type="button" class="btn btn-ghost" id="bCsv"><svg><use href="#i-down"/></svg>CSV</button>
+      </div>
+      <div class="scroll">
+        <table class="stack" id="tab">
+          <thead><tr><th>ชั้น</th><th class="num">เลขที่</th><th>ชื่อ-สกุล</th><th class="num">คะแนน</th><th>ช่องที่ถูก</th><th>S1</th><th>A1</th><th class="num">เวลาที่ใช้</th><th>ส่งเมื่อ</th><th>ส่งแก้</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="note">คะแนน S1 และ A1 ใช้ผลการส่งครั้งแรก · ช่องที่ถูก เรียงตามหัวข้อ ซ้ายเป็นข้อมูลเข้า ขวาเป็นข้อมูลออก</p>
+    </section>
+  </div>
+  <p class="back"><a href="index.html">กลับไปหน้าใบงาน</a></p>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/teacher.js"></script>
+</body>
+</html>
