@@ -23,7 +23,8 @@
     <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
-    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-login" viewBox="0 0 24 24"><path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5M10 17l5-5-5-5M15 12H3"/></symbol>
     <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6"/><path d="M4.6 15a8 8 0 1 0 1.9-8.3L4 10"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
     <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></symbol>
@@ -92,30 +93,37 @@
       </div>
       <div id="rows"></div>
     </section>
-
-    <section class="notes" aria-label="ทบทวนความรู้">
-      <div class="note n-in"><h3>ข้อมูลเข้า (Input)</h3><p>ข้อมูลที่ป้อนเข้าสู่ระบบเพื่อใช้ในการประมวลผล เช่น ค่าที่เซนเซอร์อ่านได้</p></div>
-      <div class="note n-out"><h3>ข้อมูลออก (Output)</h3><p>ผลลัพธ์ที่ได้จากการประมวลผล เช่น คำสั่งที่รถทำตาม</p></div>
-      <div class="note n-cond"><h3>เงื่อนไข (Condition)</h3><p>ข้อกำหนดในการทำงาน ได้แก่ ช่วงค่าข้อมูลเข้า คุณสมบัติผลลัพธ์ และกฎการตัดสินใจ</p></div>
-      <p class="tlink"><a href="teacher.html">หน้ารวมคะแนนสำหรับครู</a></p>
-    </section>
   </div>
 
-  <aside class="tray" id="tray" aria-label="กล่องข้อความ">
-    <div class="tray-h">
-      <h2>กล่องข้อความ</h2>
-      <span class="left" id="left">เหลือ 12 กล่อง</span>
-    </div>
-    <p class="hint" id="hint">แตะกล่องข้อความ แล้วแตะช่องในตารางเพื่อวาง</p>
-    <div class="cards" id="cards"></div>
-    <div class="tray-f">
-      <div class="prog" aria-hidden="true" id="prog"></div>
-      <button type="button" class="btn btn-go" id="bSubmit"><svg><use href="#i-send"/></svg><span>ส่งงาน</span></button>
-      <div class="tray-x">
-        <button type="button" class="btn btn-ghost" id="bReveal" aria-label="เฉลย สำหรับครู" title="เฉลย (ครู)"><svg><use href="#i-eye"/></svg><span>เฉลย (ครู)</span></button>
-        <button type="button" class="btn btn-ghost" id="bReset" aria-label="เริ่มทำใหม่" title="เริ่มใหม่"><svg><use href="#i-reset"/></svg><span>เริ่มใหม่</span></button>
+  <section class="notes" aria-label="ทบทวนความรู้">
+    <div class="note n-in"><h3>ข้อมูลเข้า (Input)</h3><p>ข้อมูลที่ป้อนเข้าสู่ระบบเพื่อใช้ในการประมวลผล เช่น ค่าที่เซนเซอร์อ่านได้</p></div>
+    <div class="note n-out"><h3>ข้อมูลออก (Output)</h3><p>ผลลัพธ์ที่ได้จากการประมวลผล เช่น คำสั่งที่รถทำตาม</p></div>
+    <div class="note n-cond"><h3>เงื่อนไข (Condition)</h3><p>ข้อกำหนดในการทำงาน ได้แก่ ช่วงค่าข้อมูลเข้า คุณสมบัติผลลัพธ์ และกฎการตัดสินใจ</p></div>
+  </section>
+
+  <div class="side">
+    <aside class="tray" id="tray" aria-label="กล่องข้อความ">
+      <div class="tray-h">
+        <h2>กล่องข้อความ</h2>
+        <span class="left" id="left">เหลือ 12 กล่อง</span>
       </div>
-    </div>
+      <p class="hint" id="hint">แตะกล่องข้อความ แล้วแตะช่องในตารางเพื่อวาง</p>
+      <div class="cards" id="cards"></div>
+      <div class="tray-f">
+        <div class="prog" aria-hidden="true" id="prog"></div>
+        <button type="button" class="btn btn-go" id="bSubmit"><svg><use href="#i-send"/></svg><span>ส่งงาน</span></button>
+        <div class="tray-x">
+          <button type="button" class="btn btn-ghost" id="bReset" aria-label="เริ่มทำใหม่" title="เริ่มใหม่"><svg><use href="#i-reset"/></svg><span>เริ่มใหม่</span></button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <aside class="teach" aria-labelledby="teachH">
+    <span class="teach-k"><svg><use href="#i-user"/></svg>สำหรับครู</span>
+    <h3 id="teachH">ดูคะแนนนักเรียนทุกห้อง</h3>
+    <p>ใช้บัญชีครู · ดาวน์โหลดเป็น Excel ได้</p>
+    <a class="btn btn-light" href="teacher.html"><svg><use href="#i-login"/></svg><span>เข้าสู่ระบบครู</span></a>
   </aside>
 </main>
 

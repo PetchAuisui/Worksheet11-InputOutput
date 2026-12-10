@@ -19,8 +19,7 @@
     cid: k.cid || newId(),
     seed: 1 + Math.floor(Math.random() * 2147483000), place: {}, marks: null,
     name: k.name || '', cls: k.cls || '', no: k.no || '', minutes: D.minutes,
-    startAt: null, attempts: [], locked: false, reveal: false, peeked: false,
-    seen: !!(k.seen || k.peeked) // opened the answer key before a first submission, kept across “เริ่มใหม่”
+    startAt: null, attempts: [], locked: false
   });
   function load() {
     try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s && s.place ? Object.assign(fresh(), s) : null; }
@@ -28,6 +27,9 @@
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* โหมดส่วนตัว: ทำงานต่อได้แต่ไม่บันทึก */ } }
   let S = load() || fresh();
+  /* the student page used to have an answer key that locked an unsent sheet; give such a sheet back */
+  if (S.peeked && !S.attempts.length) { S = fresh(S); save(); }
+  if ('reveal' in S || 'peeked' in S || 'seen' in S) { delete S.reveal; delete S.peeked; delete S.seen; save(); }
   if (!S.attempts.length) S.minutes = D.minutes; // the time limit is fixed; a finished sheet keeps the limit it was done under
   let sel = null;
 
@@ -39,7 +41,7 @@
   const slotOf = id => SLOTS.find(k => S.place[k] === id) || null;
   const fixed = k => S.locked || !!(S.marks && S.marks[k] === true);
   const movable = id => { const k = slotOf(id); return !S.locked && !(k && fixed(k)); };
-  const solved = i => S.reveal || !!(S.marks && S.marks[T[i].key + '-in'] && S.marks[T[i].key + '-out']);
+  const solved = i => !!(S.marks && S.marks[T[i].key + '-in'] && S.marks[T[i].key + '-out']);
   const say = m => { $('#live').textContent = m; };
   const sideName = k => k.endsWith('-in') ? 'ข้อมูลเข้า' : 'ข้อมูลออก';
 
@@ -52,7 +54,6 @@
       </button>
       <div class="slot s-in" data-slot="${t.key}-in"></div>
       <div class="slot s-out" data-slot="${t.key}-out"></div>
-      <p class="cond"><b>เงื่อนไขชวนคิด</b>${esc(t.cond)}</p>
     </div>`).join('');
 
   /* ---------- render ---------- */
@@ -71,10 +72,8 @@
         : `<button type="button" class="ph"${S.locked ? ' disabled' : ''}>${S.locked ? 'ไม่ได้วาง' : 'วาง' + sideName(k)}</button>`;
       if (m === true) h += '<span class="mk" role="img" aria-label="ถูก"><svg><use href="#i-check"/></svg></span>';
       if (m === false) h += '<span class="mk" role="img" aria-label="ผิด"><svg><use href="#i-x"/></svg></span>';
-      if (S.reveal && id !== k) h += `<p class="ans"><b>เฉลย</b>${esc(BY[k].text)}</p>`;
       el.innerHTML = h;
     }
-    document.body.classList.toggle('reveal', S.reveal);
   }
 
   function renderTray() {
@@ -88,18 +87,13 @@
       const m = S.marks ? S.marks[k] : undefined;
       return `<i class="${m === true ? 'g' : m === false ? 'r' : S.place[k] ? 'on' : ''}"></i>`;
     }).join('');
-    const peeked = S.peeked && !S.attempts.length;
-    $('#hint').textContent = peeked ? 'เปิดเฉลยแล้ว ใบงานนี้ส่งไม่ได้ กด “เริ่มใหม่” เพื่อทำอีกครั้ง'
-      : S.locked ? (D.api && S.attempts.some(a => !a.sent && a.place) ? 'ส่งงานแล้ว แต่คะแนนยังไปไม่ถึงครู เปิดผลการตรวจแล้วกดส่งอีกครั้ง' : 'ส่งงานแล้ว ดูผล หรือแก้เฉพาะช่องที่ผิดได้')
+    $('#hint').textContent = S.locked ? (D.api && S.attempts.some(a => !a.sent && a.place) ? 'ส่งงานแล้ว แต่คะแนนยังไปไม่ถึงครู เปิดผลการตรวจแล้วกดส่งอีกครั้ง' : 'ส่งงานแล้ว ดูผล หรือแก้เฉพาะช่องที่ผิดได้')
       : overtime() && !sel ? 'หมดเวลาแล้ว ส่งงานได้ แต่จะนับเป็น Late'
       : sel ? (slotOf(sel) ? `ย้าย “${BY[sel].text}” → แตะช่องอื่น หรือแตะถาดนี้เพื่อนำกลับ` : `เลือก “${BY[sel].text}” → แตะช่องในตารางเพื่อวาง`)
       : fine.matches ? 'คลิกกล่องข้อความแล้วคลิกช่องในตาราง หรือลากไปวางก็ได้' : 'แตะกล่องข้อความ แล้วแตะช่องในตารางเพื่อวาง';
     $('#tray').classList.toggle('has-sel', !!sel);
-    $('#bSubmit').disabled = peeked;
-    $('#bSubmit span').textContent = peeked ? 'เปิดเฉลยแล้ว' : S.attempts.length && S.locked ? 'ดูผลการตรวจ' : `ส่งงาน${overtime() ? ' (Late)' : ''} ${n}/12`;
+    $('#bSubmit span').textContent = S.attempts.length && S.locked ? 'ดูผลการตรวจ' : `ส่งงาน${overtime() ? ' (Late)' : ''} ${n}/12`;
     $('#bSubmit').classList.toggle('is-late', overtime());
-    $('#bReveal span').textContent = S.reveal ? 'ซ่อนเฉลย' : 'เฉลย (ครู)';
-    $('#bReveal').setAttribute('aria-label', S.reveal ? 'ซ่อนเฉลย' : 'เฉลย สำหรับครู');
   }
 
   function render() {
@@ -266,7 +260,7 @@
   dockRo.observe($('#tray'));
   dockMq.addEventListener('change', setDock);
 
-  /* ---------- submit, result, reveal, reset ---------- */
+  /* ---------- submit, result, reset ---------- */
   const R = D.rubric;
   const lvS1 = n => R.s1.find(r => n >= r.min);
   const lvA1 = late => R.a1.find(r => late <= r.lateMax);
@@ -294,7 +288,6 @@
 
   async function submit() {
     if (S.attempts.length && S.locked) { showResult(false); return; }
-    if (S.peeked && !S.attempts.length) return;
     const miss = [['fName', S.name.trim(), 'ชื่อ-สกุล'], ['fCls', roomOf(S.cls), 'ห้อง'], ['fNo', S.no.trim(), 'เลขที่']].filter(x => !x[1]);
     if (miss.length) {
       for (const [id] of miss) document.getElementById(id).classList.add('need');
@@ -336,7 +329,7 @@
         const r = await fetch(D.api.replace(/\/$/, '') + '/api/submit', {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ name: S.name, cls: S.cls, no: S.no, cid: S.cid, attempt: i + 1, used: a.used, minutes: S.minutes, seen: !!S.seen, place: a.place || {} })
+          body: JSON.stringify({ name: S.name, cls: S.cls, no: S.no, cid: S.cid, attempt: i + 1, used: a.used, minutes: S.minutes, place: a.place || {} })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         a.sent = true; save();
@@ -418,18 +411,6 @@
     setTimeout(() => { sp.textContent = 'คัดลอกผล'; }, 1800);
   }
 
-  async function toggleReveal() {
-    if (S.reveal) { S.reveal = false; save(); render(); say('ซ่อนเฉลยแล้ว'); return; }
-    if (!S.locked) {
-      const msg = 'เฉลยใช้ตอนครูเฉลยร่วมกันในชั้นเรียน ระหว่างนี้ใบงานบนเครื่องนี้จะถูกล็อก'
-        + (S.attempts.length ? ' แก้ไขต่อไม่ได้' : ' และส่งงานไม่ได้ ต้องกด “เริ่มใหม่” เพื่อทำอีกครั้ง');
-      if (!(await ask('เปิดเฉลย?', msg, 'เปิดเฉลย', 'ยกเลิก'))) return;
-      if (!S.attempts.length) S.peeked = S.seen = true;
-      S.locked = true;
-    }
-    S.reveal = true; sel = null; save(); render(); say('เปิดเฉลยแล้ว');
-  }
-
   async function reset() {
     if (!(await ask('เริ่มทำใหม่?', 'กล่องที่วางไว้ เวลา และผลการส่งบนเครื่องนี้จะถูกล้าง ชื่อ ชั้น และเลขที่ยังอยู่เหมือนเดิม', 'เริ่มใหม่', 'ยกเลิก'))) return;
     S = fresh(S); sel = null; save(); lockWho(); sendUI();
@@ -440,7 +421,6 @@
   }
 
   $('#bSubmit').addEventListener('click', submit);
-  $('#bReveal').addEventListener('click', toggleReveal);
   $('#bReset').addEventListener('click', reset);
   $('#rFix').addEventListener('click', fixWrong);
   $('#rCopy').addEventListener('click', copyRes);
