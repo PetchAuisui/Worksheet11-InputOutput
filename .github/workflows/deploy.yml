@@ -131,6 +131,10 @@ jobs:
           cp -R css js _site/
           find _site -type f | sort
 
+      # a fresh page must never run an old cached script: links get this commit as their version
+      - name: Version script and style links
+        run: node scripts/stamp.mjs _site "${GITHUB_SHA::7}"
+
       - uses: actions/configure-pages@v6
 
       - uses: actions/upload-pages-artifact@v5
@@ -162,4 +166,6 @@ jobs:
         with:
           node-version: 22
       - name: Site and API respond as expected
+        env:
+          EXPECT_SHA: ${{ github.sha }}
         run: node scripts/smoke.mjs

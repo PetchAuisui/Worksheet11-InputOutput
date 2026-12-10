@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import vm from 'node:vm';
 import zlib from 'node:zlib';
 import { KEYS, MINUTES } from '../backend/lib/common.js';
+import { stamp } from '../scripts/stamp.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => readFileSync(join(root, f), 'utf8');
@@ -100,6 +101,19 @@ for (const page of ['index.html', 'teacher.html']) {
     assert.match(html, /name="viewport"/);
   });
 }
+test('deploy versions every script and style link, and nothing else', () => {
+  for (const page of ['index.html', 'teacher.html']) {
+    const src = read(page);
+    const { html, count } = stamp(src, 'abc1234');
+    const refs = [...html.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g)].map(m => m[1]);
+    assert.ok(count >= 2 && count === refs.length, page);
+    for (const r of refs) {
+      assert.match(r, /\?v=abc1234$/);
+      assert.ok(existsSync(join(root, r.split('?')[0])), r);
+    }
+    assert.equal(html.replace(/\?v=abc1234/g, ''), src, `${page}: only the links change`);
+  }
+});
 test('teacher page is a login form only: no sign-up', () => {
   const html = read('teacher.html'), js = read('js/teacher.js');
   assert.ok(html.includes('id="fIn"'));

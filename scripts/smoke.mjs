@@ -72,6 +72,18 @@ if (which === 'all' || which === 'site') {
     if (local) expect(createHash('sha256').update(body).digest('hex') === local, 'live js/data.js differs from the repo');
     expect(body.toString('utf8').includes(`api: '${API}'`), `data.js does not point at ${API}`);
   }, { tries: 12, wait: 10000 });
+  const ver = (process.env.EXPECT_SHA || '').slice(0, 7);
+  if (ver) {
+    for (const page of ['/', '/teacher.html']) {
+      await check(`site ${page} links this commit's scripts (?v=${ver})`, async () => {
+        const html = await (await get(`${SITE}${page}?v=${Date.now()}`)).text();
+        const refs = [...html.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g)].map(m => m[1]);
+        expect(refs.length > 2, 'no script links found');
+        const stale = refs.filter(r => !r.endsWith(`?v=${ver}`));
+        expect(!stale.length, `not versioned: ${stale.join(', ')}`);
+      }, { tries: 12, wait: 10000 });
+    }
+  }
   for (const [path, marker] of [['/', 'id="bSubmit"'], ['/teacher.html', 'id="fIn"'], ['/js/app.js', 'sendAll'], ['/js/teacher.js', '/api/login'], ['/js/xlsx.js', 'window.XLSX'], ['/css/style.css', '.clock'], ['/css/teacher.css', '.auth-card']]) {
     await check(`site ${path}`, async () => {
       const r = await get(`${SITE}${path}?v=${Date.now()}`);

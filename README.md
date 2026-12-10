@@ -84,6 +84,7 @@ push ไป main ───────► CI ─► Deploy API (Vercel, เม�
 - `.github/workflows/deploy.yml` deploy เมื่อ push ไป `main` เท่านั้น และ deploy ทีละรอบ
   - API ขึ้นก่อนหน้าเว็บ หน้าเว็บจึงไม่เรียก API ที่ยังไม่มี
   - GitHub Pages ได้เฉพาะ `index.html`, `teacher.html`, `css/`, `js/` ไม่มีโค้ด backend
+  - ลิงก์ไฟล์ js/css ในหน้าเว็บได้เลข commit ต่อท้าย (`?v=1a2b3c4`, `scripts/stamp.mjs`) เบราว์เซอร์จึงไม่เอาสคริปต์เก่าที่แคชไว้มาใช้กับหน้าใหม่
   - Smoke test (`scripts/smoke.mjs`) ตรวจเว็บจริงหลัง deploy: health, ต้องเข้าสู่ระบบก่อนดูคะแนน, CORS, ไฟล์บนเว็บตรงกับ commit
   - สั่ง deploy เองได้ที่แท็บ Actions → Deploy → Run workflow
 - `.github/dependabot.yml` เปิด PR อัปเดต package และ actions ทุกสัปดาห์ (CI ทดสอบให้ก่อน)
