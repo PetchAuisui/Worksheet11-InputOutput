@@ -1,0 +1,165 @@
+# CD: every push to main is tested, then the API goes to Vercel (when backend/ changed),
+# then the site goes to GitHub Pages, then both are smoke-tested live.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      api:
+        description: Deploy the score API to Vercel even if backend/ did not change
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# one production deploy at a time; a newer push waits instead of cancelling a half-finished one
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    outputs:
+      api: ${{ steps.diff.outputs.api }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BEFORE: ${{ github.event.before }}
+          FORCE: ${{ inputs.api }}
+        run: |
+          if [ "$FORCE" = "true" ]; then echo "api=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "api=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -q '^backend/'; then
+            echo "api=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "api=false" >> "$GITHUB_OUTPUT"
+          fi
+          git diff --name-only "$BEFORE" "$GITHUB_SHA" | sed 's/^/changed: /' || true
+
+  api:
+    name: Deploy API (Vercel)
+    needs: [ci, changes]
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: vercel-production
+      url: https://worksheet11-scores.vercel.app/api/health
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Vercel credentials
+        id: creds
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::warning title=API not deployed::backend/ changed but the VERCEL_TOKEN secret or the VERCEL_ORG_ID / VERCEL_PROJECT_ID variables are missing. See README → CI/CD."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.creds.outputs.ok == 'true'
+        with:
+          node-version: 22
+
+      - name: Install Vercel CLI
+        if: steps.creds.outputs.ok == 'true'
+        run: npm install --global vercel@65.7.0 --no-audit --no-fund
+
+      - name: Pull production settings
+        if: steps.creds.outputs.ok == 'true'
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      - name: Build
+        if: steps.creds.outputs.ok == 'true'
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+
+      - name: Deploy to production
+        if: steps.creds.outputs.ok == 'true'
+        run: |
+          url=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          echo "Deployed $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Smoke test the live API
+        if: steps.creds.outputs.ok == 'true'
+        working-directory: .
+        run: node scripts/smoke.mjs api
+
+  site:
+    name: Deploy site (GitHub Pages)
+    needs: [ci, api]
+    # runs when CI passed and the API either deployed or had nothing to deploy
+    if: ${{ !cancelled() && needs.ci.result == 'success' && (needs.api.result == 'success' || needs.api.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url || steps.retry.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Collect site files (no backend code)
+        run: |
+          mkdir -p _site
+          cp index.html teacher.html .nojekyll _site/
+          cp -R css js _site/
+          find _site -type f | sort
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      # GitHub sometimes cannot find the artifact it just uploaded; one retry clears it
+      - name: Wait before retrying
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+
+      - id: retry
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+
+  smoke:
+    name: Smoke test (live)
+    needs: [site]
+    if: ${{ !cancelled() && needs.site.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Site and API respond as expected
+        run: node scripts/smoke.mjs

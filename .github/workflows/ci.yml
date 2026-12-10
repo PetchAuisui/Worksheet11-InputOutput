@@ -1,0 +1,47 @@
+# CI: runs on every pull request and branch push, and as the first stage of the Deploy workflow.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Lint and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install API dependencies
+        run: npm ci --no-audit --no-fund
+        working-directory: backend
+
+      - name: Syntax check every script
+        run: npm run lint
+
+      - name: Site tests (answer key, 5-minute limit, Excel file, page links)
+        run: npm test
+
+      - name: API tests (scoring, Late, teacher accounts, sessions, CORS)
+        run: npm test
+        working-directory: backend
+
+      - name: Audit API dependencies
+        run: npm audit --omit=dev --audit-level=high
+        working-directory: backend

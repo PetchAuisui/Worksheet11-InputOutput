@@ -1,0 +1,17 @@
+# Weekly update PRs for the API's npm packages and the workflows' actions; CI tests each one.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /backend
+    schedule:
+      interval: weekly
+    groups:
+      vercel:
+        patterns: ["@vercel/*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
