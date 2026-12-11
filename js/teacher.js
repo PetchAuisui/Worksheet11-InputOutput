@@ -11,7 +11,7 @@
     set(v) { try { v ? sessionStorage.setItem(SK, JSON.stringify(v)) : sessionStorage.removeItem(SK); } catch (e) { /* ไม่บันทึกก็ใช้ได้ */ } }
   };
   try { sessionStorage.removeItem('ws11-teacher-key'); } catch (e) { /* รหัสครูแบบเดิม */ }
-  let session = sess.get(), rows = [], gate = null, timer = 0, busy = false;
+  let session = sess.get(), rows = [], gate = null, timer = 0, busy = false, every = 30; // every: seconds between refreshes, set by the API
   let fresh = new Set(), seen = null; // submissions that arrived since the last refresh are marked for one round
 
   const lvS1 = n => R.s1.find(r => n >= r.min);
@@ -123,13 +123,18 @@
     busy = true;
     if (!quiet) msg('กำลังโหลดคะแนน…', 'info');
     try {
-      const r = await fetch(API + '/api/results', { headers: { Authorization: 'Bearer ' + session.token }, cache: 'no-store' });
+      // the page's own refreshes ask only for what is new (with two minutes of overlap); the button and the first load ask for everything
+      const newest = quiet && rows.reduce((m, x) => (String(x.at) > m ? String(x.at) : m), '');
+      const since = newest ? '?since=' + encodeURIComponent(new Date(Date.parse(newest) - 120e3).toISOString()) : '';
+      const r = await fetch(API + '/api/results' + since, { headers: { Authorization: 'Bearer ' + session.token }, cache: 'no-store' });
       if (r.status === 401) { logout('หมดเวลาเข้าสู่ระบบแล้ว กรุณาเข้าสู่ระบบอีกครั้ง'); return; }
       if (r.status === 503) { msg('ระบบเก็บคะแนนยังตั้งค่าไม่ครบ (SESSION_SECRET) แจ้งผู้ดูแลเว็บ', 'err'); return; }
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const data = await r.json();
-      rows = Array.isArray(data.rows) ? data.rows.filter(x => x && typeof x === 'object') : [];
-      for (const x of rows) x.cls = clsOf(x.cls);
+      const got = Array.isArray(data.rows) ? data.rows.filter(x => x && typeof x === 'object') : [];
+      for (const x of got) x.cls = clsOf(x.cls);
+      rows = data.partial ? [...new Map([...rows, ...got].map(x => [x.id || `${x.cid}#${x.attempt}#${x.at}`, x])).values()] : got;
+      if (data.poll && data.poll !== every) { every = data.poll; arm(); }
       fresh = new Set(seen ? rows.map(x => String(x.at)).filter(t => !seen.has(t)) : []);
       seen = new Set(rows.map(x => String(x.at)));
       // a refresh that started before the button was pressed must not bring the old state back
@@ -268,7 +273,7 @@
   $('#bXlsx').addEventListener('click', downloadXlsx);
   function arm() {
     clearInterval(timer);
-    if ($('#fAuto').checked) timer = setInterval(() => { if (!document.hidden && session) load(true); }, 30000);
+    if ($('#fAuto').checked) timer = setInterval(() => { if (!document.hidden && session) load(true); }, every * 1000);
   }
   // coming back to this tab shows new submissions at once
   document.addEventListener('visibilitychange', () => { if (!document.hidden && session && $('#fAuto').checked) load(true); });
