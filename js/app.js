@@ -33,7 +33,6 @@
   };
   const sheetBox = keep('localStorage', KEY);
   const outBox = keep('localStorage', 'ws11-outbox');   // finished sheets the score API has not received yet
-  const lastBox = keep('sessionStorage', 'ws11-last');  // this tab's last finished sheet, for its PDF after a reload
   const save = () => sheetBox.set(S);
   const outbox = () => { const v = outBox.get(); return Array.isArray(v) ? v : []; };
 
@@ -132,6 +131,24 @@
     if (window.Scene) window.Scene.refresh();
   }
 
+  /* ---------- the question being worked on: yellow in the table, and the one the car scene shows ---------- */
+  const todo = i => ['in', 'out'].some(s => { const k = `${T[i].key}-${s}`; return !S.place[k] || !!(S.marks && S.marks[k] === false); }); // empty or wrong
+  let onTopic = 0, step = 0;
+  /* the next question with something left to do, after i (or i itself when all are done) */
+  function nextTopic(i) {
+    for (let n = 1; n <= T.length; n++) { const j = (i + n) % T.length; if (todo(j)) return j; }
+    return Math.max(0, i);
+  }
+  function goTopic(i, again) {
+    clearTimeout(step);
+    if (i !== onTopic || again) window.Scene.play(i, true);
+  }
+  /* touched a slot of question i; when it is complete, move on to the next one */
+  function touched(i) {
+    goTopic(i);
+    if (!todo(i)) { const j = nextTopic(i); if (j !== i) step = setTimeout(() => { if (!onStart && !$('#dSim').open) goTopic(j); }, 900); }
+  }
+
   /* ---------- actions ---------- */
   function pick(id) {
     if (!movable(id)) return;
@@ -149,12 +166,12 @@
       save();
       say(`วาง ${BY[id].text} ในช่อง${sideName(k)} หัวข้อ${T[BY[k].row].name}`);
     }
-    render(); bump(k);
+    render(); bump(k); touched(BY[k].row);
   }
   function unplace(id) {
     const k = slotOf(id);
     if (!k || !movable(id)) return;
-    delete S.place[k]; sel = null; save(); render();
+    delete S.place[k]; sel = null; save(); render(); goTopic(BY[k].row);
     say('นำกล่องกลับไปที่ถาดแล้ว');
   }
   function bump(k) {
@@ -178,6 +195,7 @@
     const slot = t.closest('.slot');
     if (slot) {
       const k = slot.dataset.slot, occ = S.place[k];
+      if (!sel || S.locked) goTopic(BY[k].row);
       if (S.locked) return;
       if (sel && sel !== occ) { place(sel, k); return; }
       if (occ) { pick(occ); return; }
@@ -309,12 +327,10 @@
       : 'ยังเริ่มทำไม่ได้ เมื่อครูเปิดใบงาน หน้านี้จะให้เริ่มทำเอง').replace('ใบงาน', 'ใบ\u2060งาน'); // keeps the word on one line
     if (v === 'closed') window.Scene.stop();
     else {
+      window.Scene.follow(v === 'work');
       if (!$('#dSim').open) stage(v === 'start' ? '#stStart' : '#stWork');
       if (!window.Scene.on) window.Scene.play();
     }
-    const last = v === 'work' ? null : lastBox.get();
-    $('#lastP').hidden = !last;
-    if (last) $('#lastT').textContent = `ใบงานที่เพิ่งส่งของ ${last.name} ได้ ${last.attempts[0].score}/12`;
   }
   const toTop = () => scrollTo({ top: 0, behavior: 'instant' });
 
@@ -324,11 +340,11 @@
     await checkOpen();
     busy = false; $('#bStart').disabled = false;
     if (!open) return;
-    if (!S.startAt) { S.startAt = now(); lastBox.set(null); }
+    if (!S.startAt) S.startAt = now();
     else if (S.pausedAt) S.startAt += now() - S.pausedAt;
     S.pausedAt = null; onStart = false; save();
     render(); paint(); tick(); toTop();
-    window.Scene.play(0);
+    goTopic(nextTopic(-1), true);
     const c = $('#cards .card'); if (c) c.focus({ preventScroll: true });
     say('เริ่มจับเวลาแล้ว เลือกกล่องข้อความ แล้ววางในช่องของตาราง');
   }
@@ -433,7 +449,6 @@
     S.attempts.push(a);
     S.locked = true; sel = null; save();
     if (D.api) outBox.set([...outbox(), entry(a, S.attempts.length)]);
-    lastBox.set(record());
     fillWho(); render(); paint(); tick();
     showResult(true);
     sendAll();
@@ -513,7 +528,7 @@
     if (!open) { $('#rFix').hidden = true; say('ครูปิดใบงานแล้ว แก้ไม่ได้'); return; }
     for (const k of SLOTS) if (S.marks && S.marks[k] === false) { delete S.place[k]; delete S.marks[k]; }
     S.locked = false; sel = null; save();
-    $('#dRes').close(); render(); paint(); toTop();
+    $('#dRes').close(); render(); paint(); toTop(); goTopic(nextTopic(-1), true);
     say('นำกล่องที่ผิดกลับไปที่ถาดแล้ว วางใหม่แล้วส่งอีกครั้ง');
   }
 
@@ -521,7 +536,7 @@
     if (finished()) { newSheet(); return; }
     if (!(await ask('เริ่มใหม่?', `กล่องที่วางไว้จะถูกล้าง และเริ่มจับเวลา ${D.minutes} นาทีใหม่`, 'เริ่มใหม่', 'ทำต่อ'))) return;
     S = fresh(S); S.startAt = now(); sel = null; save();
-    render(); paint(); tick(); toTop();
+    render(); paint(); tick(); toTop(); goTopic(0, true);
     say('เริ่มใบงานใหม่แล้ว');
   }
 
@@ -536,7 +551,6 @@
   }
   $('#rPdf').addEventListener('click', e => pdf(record(), e.currentTarget));
   $('#bPdf').addEventListener('click', e => pdf(record(), e.currentTarget));
-  $('#bLast').addEventListener('click', e => { const r = lastBox.get(); if (r) pdf(r, e.currentTarget); });
 
   /* ---------- the car scene: on the page, or in a dialog when the page's scene is out of sight ---------- */
   const wide = matchMedia('(min-width: 901px)');
@@ -572,7 +586,7 @@
   window.App = {
     solved, count: T.length,
     topic: i => T[i],
-    onScene: i => document.querySelectorAll('.row').forEach(r => r.classList.toggle('on', +r.dataset.row === i))
+    onScene: i => { onTopic = i; document.querySelectorAll('.row').forEach(r => r.classList.toggle('on', +r.dataset.row === i)); }
   };
 
   fillWho(); render(); paint(); tick();

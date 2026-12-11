@@ -124,7 +124,7 @@
   $('tps').innerHTML = T.map((t, i) => `<button type="button" class="tp" data-play="${i}" aria-label="${t.name}" title="${t.name}"><svg><use href="#${t.icon}"/></svg></button>`).join('');
 
   let cur = 0, timer = 0, raf = 0, on = false, wasSolved = null;
-  let auto = !reduce.matches, held = false, chosen = false; // held: the dialog shows one situation; chosen: picked by the student, so it stays longer
+  let auto = !reduce.matches, held = false, chosen = false, follow = false; // follow: stay on the question being worked on and replay it; held: the dialog shows one situation; chosen: picked by the student, so it stays longer
   let v = 60, target = 60, paused = false, off = 0, last = performance.now();
   const solvedAt = i => !!(window.App && window.App.solved(i));
 
@@ -186,7 +186,7 @@
   }
   function next(ms) {
     clearTimeout(timer);
-    if (auto && !held) timer = setTimeout(() => play((cur + 1) % T.length), chosen ? 9000 : ms);
+    if (auto && !held) timer = setTimeout(() => play(follow ? cur : (cur + 1) % T.length), follow ? Math.max(ms, 5000) : chosen ? 9000 : ms);
     chosen = false;
   }
   const settled = () => scene.dataset.phase === 'ask' || scene.dataset.phase === 'act';
@@ -223,6 +223,8 @@
     },
     /* one situation at a time (in the dialog), or back to the loop */
     hold(v) { held = v; if (!v && on && settled()) next(1500); },
+    /* in the worksheet: no tour of every situation, only the one asked for */
+    follow(v) { follow = v; },
     get on() { return on; },
     stop() { on = false; clearTimeout(timer); cancelAnimationFrame(raf); },
     refresh() { if (on && solvedAt(cur) !== wasSolved) play(cur); }
