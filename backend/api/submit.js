@@ -1,7 +1,9 @@
 // POST /api/submit — a student's worksheet submission.
 // The server scores the placements itself and decides Late from the 5-minute limit.
+// Refused with 403 while the teacher has the worksheet closed. `ago` = seconds since the student pressed submit.
 import { randomUUID } from 'node:crypto';
 import { putJson } from '../lib/store.js';
+import { getSettings, closedAt } from '../lib/settings.js';
 import { cors, readBody, text, int, cls, score, MINUTES, PREFIX } from '../lib/common.js';
 
 export default async function handler(req, res) {
@@ -12,6 +14,10 @@ export default async function handler(req, res) {
   if (!b) return res.status(400).json({ error: 'body' });
   const name = text(b.name, 60);
   if (!name) return res.status(400).json({ error: 'name' });
+
+  // if the setting cannot be read, take the work rather than lose it
+  const set = await getSettings().catch(e => { console.error('settings failed', e && e.message); return { open: true }; });
+  if (closedAt(set, Date.now() - int(b.ago, 0, 30 * 86400) * 1000)) return res.status(403).json({ error: 'closed' });
 
   const s = score(b.place);
   const used = int(b.used, 0, 86400);
