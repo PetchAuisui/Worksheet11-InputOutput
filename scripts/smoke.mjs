@@ -84,17 +84,17 @@ if (which === 'all' || which === 'site') {
   }, { tries: 12, wait: 10000 });
   const ver = (process.env.EXPECT_SHA || '').slice(0, 7);
   if (ver) {
-    for (const page of ['/', '/teacher.html']) {
+    for (const page of ['/', '/teacher/']) {
       await check(`site ${page} links this commit's scripts (?v=${ver})`, async () => {
         const html = await (await get(`${SITE}${page}?v=${Date.now()}`)).text();
-        const refs = [...html.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g)].map(m => m[1]);
+        const refs = [...html.matchAll(/(?:src|href)="((?:\.\.\/)?(?:js|css)\/[^"]+)"/g)].map(m => m[1]);
         expect(refs.length > 2, 'no script links found');
         const stale = refs.filter(r => !r.endsWith(`?v=${ver}`));
         expect(!stale.length, `not versioned: ${stale.join(', ')}`);
       }, { tries: 12, wait: 10000 });
     }
   }
-  for (const [path, marker] of [['/', 'id="bStart"'], ['/teacher.html', 'id="bGate"'], ['/js/pdf.js', 'window.PDF'], ['/js/app.js', 'sendAll'], ['/js/teacher.js', '/api/login'], ['/js/xlsx.js', 'window.XLSX'], ['/css/style.css', '.clock'], ['/css/teacher.css', '.auth-card']]) {
+  for (const [path, marker] of [['/', 'id="bStart"'], ['/teacher', 'teacher'], ['/teacher/', 'id="bGate"'], ['/teacher.html', 'url=teacher/'], ['/js/roster.js', 'window.ROSTER'], ['/js/pdf.js', 'window.PDF'], ['/js/app.js', 'sendAll'], ['/js/teacher.js', '/api/login'], ['/js/xlsx.js', 'window.XLSX'], ['/css/style.css', '.clock'], ['/css/teacher.css', '.auth-card']]) {
     await check(`site ${path}`, async () => {
       const r = await get(`${SITE}${path}?v=${Date.now()}`);
       expect(r.ok, `HTTP ${r.status}`);

@@ -114,32 +114,47 @@ test('PDF file name is safe and says whose sheet it is', () => {
   assert.equal(PDF.fileName({ name: ' กานดา  ใจดี/2 ', cls: 'ม.4/2', no: '12' }), 'ใบงาน11-ม.4-2-เลขที่12-กานดา ใจดี-2.pdf');
 });
 
+/* ---------- one row per student ---------- */
+test('teacher list: a new sheet replaces the score, a correction does not', () => {
+  const { ROSTER } = loadScript('js/roster.js');
+  const r = (cid, attempt, score, at, name = 'กานดา') => ({ id: cid + attempt, cid, attempt, score, at: `2026-12-${at}`, name, cls: 'ม.4/2', no: '12' });
+  const day1 = r('a', 1, 12, '10T18:44'), day2 = r('b', 1, 9, '11T16:25'), fix = r('b', 2, 11, '11T16:27');
+  const [s, ...rest] = ROSTER.students([fix, day1, day2, day2, r('c', 1, 5, '11T10:00', 'ปิติ')]).filter(x => x.f.name === 'กานดา');
+  assert.equal(rest.length, 0);
+  assert.equal(s.f.score, 9, 'the first submission of the latest sheet counts');
+  assert.equal(s.fix.score, 11);
+  assert.deepEqual([...s.old].map(x => x.score), [12]);
+  assert.equal(s.n, 3, 'a resend of the same submission is counted once');
+  const [one] = ROSTER.students([day1]);
+  assert.ok(one.f.score === 12 && one.fix === null && one.old.length === 0);
+});
+
 /* ---------- pages ---------- */
-for (const page of ['index.html', 'teacher.html']) {
+for (const page of ['index.html', 'teacher/index.html']) {
   test(`${page}: every local script, stylesheet and link exists`, () => {
     const html = read(page);
     const refs = [...html.matchAll(/(?:src|href)="([^"#:]+?)"/g)].map(m => m[1]).filter(r => !r.startsWith('//'));
     assert.ok(refs.length > 2);
-    for (const r of refs) assert.ok(existsSync(join(root, r)), `${page} → ${r}`);
+    for (const r of refs) assert.ok(existsSync(join(root, dirname(page), r)), `${page} → ${r}`);
     assert.match(html, /<html lang="th">/);
     assert.match(html, /name="viewport"/);
   });
 }
 test('deploy versions every script and style link, and nothing else', () => {
-  for (const page of ['index.html', 'teacher.html']) {
+  for (const page of ['index.html', 'teacher/index.html']) {
     const src = read(page);
     const { html, count } = stamp(src, 'abc1234');
-    const refs = [...html.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g)].map(m => m[1]);
+    const refs = [...html.matchAll(/(?:src|href)="((?:\.\.\/)?(?:js|css)\/[^"]+)"/g)].map(m => m[1]);
     assert.ok(count >= 2 && count === refs.length, page);
     for (const r of refs) {
       assert.match(r, /\?v=abc1234$/);
-      assert.ok(existsSync(join(root, r.split('?')[0])), r);
+      assert.ok(existsSync(join(root, dirname(page), r.split('?')[0])), r);
     }
     assert.equal(html.replace(/\?v=abc1234/g, ''), src, `${page}: only the links change`);
   }
 });
 test('teacher page is a login form only: no sign-up', () => {
-  const html = read('teacher.html'), js = read('js/teacher.js');
+  const html = read('teacher/index.html'), js = read('js/teacher.js');
   assert.ok(html.includes('id="fIn"'));
   assert.ok(!html.includes('id="fUp"') && !html.includes('สร้างบัญชี') && !html.includes('id="fKey"'));
   assert.ok(!js.includes('/api/register'));
@@ -149,11 +164,11 @@ test('teacher page is a login form only: no sign-up', () => {
 test('student page has no time-limit picker', () => {
   assert.ok(!read('index.html').includes('id="fMin"'));
 });
-test('student page has no answer key, and a teacher login button instead', () => {
+test('student page has no answer key and nothing for teachers', () => {
   const html = read('index.html'), js = read('js/app.js');
   assert.ok(!html.includes('id="bReveal"') && !html.includes('เฉลย (ครู)'));
   assert.ok(!/toggleReveal|bReveal|class="ans"/.test(js));
-  assert.match(html, /<aside class="teach"[\s\S]*?<a class="btn[^"]*" href="teacher\.html">[\s\S]*?เข้าสู่ระบบครู/);
+  assert.ok(!/href="[^"]*teacher/.test(html) && !html.includes('เข้าสู่ระบบครู'));
 });
 test('the ม.4/ prefix never shrinks into the room number', () => {
   const css = read('css/style.css');
@@ -166,7 +181,7 @@ test('student page starts with the how-to and the form, and the sheet can be clo
   assert.ok(at('start') < at('who') && at('who') < at('bStart') && at('bStart') < at('work') && at('work') < at('rows'));
   assert.ok(at('closed') && at('rPdf') && at('bPdf'));
   assert.match(read('js/app.js'), /\/api\/settings/);
-  assert.ok(read('teacher.html').includes('id="bGate"'));
+  assert.ok(read('teacher/index.html').includes('id="bGate"'));
 });
 test('nothing to read is smaller than 16px on either page', () => {
   for (const f of ['css/style.css', 'css/teacher.css']) {
@@ -178,4 +193,12 @@ test('nothing to read is smaller than 16px on either page', () => {
 });
 test('no regular-expression lookbehind: older Safari cannot even load such a script', () => {
   for (const f of ['js/app.js', 'js/pdf.js', 'js/scene.js', 'js/teacher.js', 'js/xlsx.js', 'js/data.js']) assert.ok(!/\(\?<[=!]/.test(read(f)), f);
+});
+test('/teacher: the old address forwards there, and the page has a way back to the worksheet', () => {
+  assert.match(read('teacher.html'), /http-equiv="refresh" content="0; url=teacher\/"/);
+  assert.match(read('teacher/index.html'), /<a class="btn back" href="\.\.\/">[\s\S]*?กลับไปใบงาน/);
+});
+test('the car scene is on the page itself, not only in a dialog', () => {
+  const html = read('index.html');
+  assert.ok(html.indexOf('id="scene"') > html.indexOf('id="stStart"') && html.indexOf('id="scene"') < html.indexOf('id="work"'));
 });
