@@ -1,2 +1,6 @@
 test
 scripts
+firebase.json
+firestore.rules
+.firebaserc
+*.log

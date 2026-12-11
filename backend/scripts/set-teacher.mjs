@@ -4,11 +4,21 @@
 // Optional: TEACHER_USER (default "teacher"), TEACHER_NAME (default "Teacher").
 // .env.local comes from `vercel env pull` and holds BLOB_READ_WRITE_TOKEN. The password is stored only as a scrypt hash.
 import { createInterface } from 'node:readline';
+import { readFileSync } from 'node:fs';
+import { storeName } from '../lib/store.js';
 import { setUser, getUser, verifyPassword, TEACHER, normUser } from '../lib/auth.js';
 
-if (!process.env.BLOB_READ_WRITE_TOKEN && process.env.WS_STORE !== 'memory') {
-  console.error('BLOB_READ_WRITE_TOKEN is missing: run `vercel env pull .env.local` in backend/ first.');
+// Since the move to Firebase, add the service account key: node scripts/set-teacher.mjs --key <service account key.json>
+const at = process.argv.indexOf('--key');
+if (at > 0) process.env.FIREBASE_SERVICE_ACCOUNT = readFileSync(process.argv[at + 1], 'utf8');
+if (!storeName()) {
+  console.error('No store: pass --key <service account key.json> (Firebase), or run `vercel env pull .env.local` for the old Blob store.');
   process.exit(1);
+}
+if (storeName() === 'blob') {
+  // the password must land in the store the live API reads
+  const live = await fetch('https://worksheet11-scores.vercel.app/api/health').then(r => r.json()).catch(() => ({}));
+  if (live.store === 'firestore') { console.error('The live API uses Firebase now: pass --key <service account key.json>.'); process.exit(1); }
 }
 
 async function askHidden(q) {

@@ -1,6 +1,7 @@
 // GET /api/health — says whether storage, the session secret and the teacher account are set up (never their values).
 // Used by the deploy smoke test.
 import { cors, MINUTES } from '../lib/common.js';
+import { storeName } from '../lib/store.js';
 import { sessionSecret, getUser, TEACHER } from '../lib/auth.js';
 
 export default async function handler(req, res) {
@@ -9,7 +10,8 @@ export default async function handler(req, res) {
   try { teacherAccount = Boolean(await getUser(TEACHER)); } catch { teacherAccount = null; }
   res.status(200).json({
     ok: true,
-    storage: process.env.WS_STORE === 'memory' || Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+    storage: Boolean(storeName()),
+    store: storeName(),
     sessionSecret: Boolean(sessionSecret()),
     teacherAccount,
     minutes: MINUTES,
