@@ -11,7 +11,7 @@
     set(v) { try { v ? sessionStorage.setItem(SK, JSON.stringify(v)) : sessionStorage.removeItem(SK); } catch (e) { /* ไม่บันทึกก็ใช้ได้ */ } }
   };
   try { sessionStorage.removeItem('ws11-teacher-key'); } catch (e) { /* รหัสครูแบบเดิม */ }
-  let session = sess.get(), rows = [], timer = 0, busy = false;
+  let session = sess.get(), rows = [], gate = null, timer = 0, busy = false;
 
   const lvS1 = n => R.s1.find(r => n >= r.min);
   const lvA1 = late => R.a1.find(r => late <= r.lateMax);
@@ -37,14 +37,17 @@
   /* one row per student: the first attempt is official, later ones are re-submissions */
   function students(list) {
     const g = new Map();
+    const got = new Set(); // a resend after a lost reply can arrive twice
     for (const r of list) {
+      const id = r.cid && `${r.cid}#${r.attempt}`;
+      if (id) { if (got.has(id)) continue; got.add(id); }
       const k = [norm(r.cls), norm(r.no), norm(r.name)].join('|');
       const s = g.get(k) || { all: [] };
       s.all.push(r); g.set(k, s);
     }
     return [...g.values()].map(s => {
       s.all.sort((a, b) => (a.attempt - b.attempt) || String(a.at).localeCompare(String(b.at)));
-      const f = s.all[0], l = s.all[s.all.length - 1];
+      const f = s.all[0], l = s.all.reduce((a, b) => (String(b.at) > String(a.at) ? b : a));
       const lim = (f.minutes || D.minutes) * 60;
       const late = typeof f.late === 'boolean' ? f.late : f.used > lim;
       const s1 = lvS1(f.score), a1 = lvA1(Math.max(0, f.used - lim));
@@ -133,16 +136,46 @@
       const data = await r.json();
       rows = Array.isArray(data.rows) ? data.rows.filter(x => x && typeof x === 'object') : [];
       for (const x of rows) x.cls = clsOf(x.cls);
-      screen('board'); view();
+      // a refresh that started before the button was pressed must not bring the old state back
+      if (data.settings && (!gate || String(data.settings.at || '') >= String(gate.at || ''))) gate = data.settings;
+      screen('board'); view(); gateUI();
       $('#upd').textContent = 'อัปเดตล่าสุด ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     } catch (e) {
       msg('เชื่อมต่อระบบเก็บคะแนนไม่ได้ ตรวจอินเทอร์เน็ตแล้วกดรีเฟรช', 'err');
     } finally { busy = false; }
   }
 
+  /* ---------- open or close the worksheet for every room ---------- */
+  function gateUI(note) {
+    $('#gate').hidden = !gate;
+    if (!gate) return;
+    const on = gate.open, t = gate.at ? ` (${on ? 'เปิด' : 'ปิด'}เมื่อ ${when(gate.at)} น.)` : '';
+    $('#gate').dataset.s = on ? 'open' : 'closed';
+    $('#gIco').setAttribute('href', on ? '#i-unlock' : '#i-lock');
+    $('#gT').textContent = on ? 'ใบงานเปิดอยู่' : 'ใบงานปิดอยู่';
+    $('#gM').textContent = note || (on ? 'นักเรียนทุกห้องเริ่มทำและส่งงานได้' : 'นักเรียนเริ่มทำหรือส่งงานไม่ได้ งานที่ทำค้างไว้ยังอยู่และหยุดเวลาให้') + t;
+    $('#gM').classList.toggle('err', !!note);
+    $('#bGate').textContent = on ? 'ปิดใบงาน' : 'เปิดใบงาน';
+    $('#bGate').className = 'btn ' + (on ? 'btn-ghost' : 'btn-go');
+  }
+  $('#bGate').addEventListener('click', async () => {
+    const b = $('#bGate');
+    b.disabled = true; b.textContent = gate.open ? 'กำลังปิด…' : 'กำลังเปิด…';
+    let note = '';
+    try {
+      const { status, data } = await post('/api/settings', { open: !gate.open }, true);
+      if (status === 401) { b.disabled = false; logout('หมดเวลาเข้าสู่ระบบแล้ว กรุณาเข้าสู่ระบบอีกครั้ง'); return; }
+      if (status !== 200) throw new Error('HTTP ' + status);
+      gate = data;
+    } catch (e) { note = 'เปลี่ยนสถานะไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง'; }
+    b.disabled = false; gateUI(note);
+  });
+
   /* ---------- teacher accounts ---------- */
-  async function post(path, body) {
-    const r = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  async function post(path, body, signed) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (signed && session) headers.Authorization = 'Bearer ' + session.token;
+    const r = await fetch(API + path, { method: 'POST', headers, body: JSON.stringify(body) });
     let data = {};
     try { data = await r.json(); } catch (e) { /* ไม่มีเนื้อหา */ }
     return { status: r.status, data };
@@ -154,7 +187,7 @@
     screen('board'); load(false);
   }
   function logout(note) {
-    session = null; sess.set(null); rows = [];
+    session = null; sess.set(null); rows = []; gate = null;
     screen('auth', note); aerr('in', '');
   }
   function aerr(form, text, focus) {
