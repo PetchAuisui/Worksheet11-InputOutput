@@ -204,3 +204,10 @@ test('the car scene is on the page itself, not only in a dialog', () => {
   const html = read('index.html');
   assert.ok(html.indexOf('id="scene"') > html.indexOf('id="stStart"') && html.indexOf('id="scene"') < html.indexOf('id="work"'));
 });
+test('teacher can download one student\'s worksheet; the student page no longer shows the last student\'s result', () => {
+  const t = read('teacher/index.html'), js = read('js/teacher.js');
+  assert.ok(t.indexOf('js/pdf.js') > 0 && t.indexOf('js/pdf.js') < t.indexOf('js/teacher.js'));
+  assert.match(js, /data-pdf=/);
+  assert.match(js, /PDF\.save\(/);
+  assert.ok(!read('index.html').includes('id="lastP"') && !read('js/app.js').includes('lastBox'));
+});
