@@ -23,7 +23,7 @@
       return {
         f: cur[0],                                    // the score that counts
         fix: cur.length > 1 ? cur[cur.length - 1] : null, // latest correction of the same sheet
-        fixes: cur.length - 1,
+        sheet: cur,                                   // every submission of the latest sheet, in order
         old: all.slice(0, -1).map(s => s[0]),         // earlier sheets, oldest first
         n: all.reduce((t, s) => t + s.length, 0),
         last: all.flat().map(r => String(r.at)).sort().pop()

@@ -84,6 +84,7 @@
 .stack td.nm{font-weight:500;min-width:160px}
 .stack tr.new td{background:var(--okBg)}
 .stack td.his{line-height:1.5}
+.stack td.get .btn{min-height:44px;padding:0 12px}
 .stack td.empty{text-align:center;color:var(--muted);padding:28px 10px}
 .stack td:nth-child(n+8){white-space:nowrap;font-size:16px}
 .dots{display:inline-flex;gap:5px}
@@ -122,6 +123,9 @@
   .stack td:nth-child(8)::before{content:'ใช้เวลา '}
   .stack td:nth-child(9)::before{content:'· ส่ง '}
   .stack td:nth-child(10)::before{content:'· '}
+  .stack td.get{flex-basis:100%}
+  .stack td.get .btn{width:100%}
+  .stack td.get .btn span::before{content:'โหลดใบงาน '}
   .stack td.empty{flex-basis:100%}
 }
 .btn-xlsx{background:#107c41;color:#fff}

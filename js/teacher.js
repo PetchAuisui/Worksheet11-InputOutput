@@ -99,7 +99,7 @@
     $('#dist').innerHTML = dist('s1', R.s1, 'S1 วิเคราะห์และระบุข้อมูลเข้า–ออก') + dist('a1', R.a1, 'A1 ส่งงานตรงต่อเวลา');
     $('#rubNote').textContent = `ผ่านเกณฑ์: S1 ระดับ ${R.passS1} ขึ้นไป · A1 ระดับ ${R.passA1} ขึ้นไป`;
 
-    $('#rows').innerHTML = list.length ? list.map(s => {
+    $('#rows').innerHTML = list.length ? list.map((s, i) => {
       const f = s.f;
       const dots = T.map(t => `<span class="pair">${['in', 'out'].map(sd => `<i class="${f.marks && f.marks[`${t.key}-${sd}`] ? 'y' : 'n'}"></i>`).join('')}</span>`).join('');
       return `<tr${fresh.has(s.last) ? ' class="new"' : ''}>
@@ -108,8 +108,9 @@
         <td><span class="lvb ${s.pS1 ? 'p' : 'f'}">${s.s1.level} ${esc(s.s1.label)}</span></td>
         <td><span class="lvb ${s.pA1 ? 'p' : 'f'}">${s.a1.level} ${esc(s.a1.label)}</span></td>
         <td class="num">${fmt(f.used)}${s.late ? ' <span class="late">Late</span>' : ''}</td><td>${esc(when(f.at))}</td>
-        <td class="his">${history(s).join('<br>') || 'ส่งครั้งเดียว'}</td></tr>`;
-    }).join('') : `<tr><td colspan="10" class="empty">${rows.length ? 'ไม่พบนักเรียนตามที่กรอง' : 'ยังไม่มีนักเรียนส่งงาน'}</td></tr>`;
+        <td class="his">${history(s).join('<br>') || 'ส่งครั้งเดียว'}</td>
+        <td class="get"><button type="button" class="btn btn-sm btn-ghost" data-pdf="${i}" aria-label="โหลดใบงาน PDF ของ ${esc(f.name)}"><svg><use href="#i-down"/></svg><span>PDF</span></button></td></tr>`;
+    }).join('') : `<tr><td colspan="11" class="empty">${rows.length ? 'ไม่พบนักเรียนตามที่กรอง' : 'ยังไม่มีนักเรียนส่งงาน'}</td></tr>`;
     view.list = list;
     view.all = all;
     $('#bXlsx span').textContent = `ดาวน์โหลด Excel ${selEl.value ? selEl.value : 'ทุกห้อง'}`;
@@ -135,11 +136,13 @@
       for (const x of got) x.cls = clsOf(x.cls);
       rows = data.partial ? [...new Map([...rows, ...got].map(x => [x.id || `${x.cid}#${x.attempt}#${x.at}`, x])).values()] : got;
       if (data.poll && data.poll !== every) { every = data.poll; arm(); }
+      const was = fresh.size, first = !seen;
       fresh = new Set(seen ? rows.map(x => String(x.at)).filter(t => !seen.has(t)) : []);
       seen = new Set(rows.map(x => String(x.at)));
       // a refresh that started before the button was pressed must not bring the old state back
       if (data.settings && (!gate || String(data.settings.at || '') >= String(gate.at || ''))) gate = data.settings;
-      screen('board'); view(); gateUI();
+      screen('board'); gateUI();
+      if (first || !quiet || was || fresh.size || $('#msg').dataset.k === 'err') view(); // nothing new: leave the table alone while someone is using it
       $('#upd').textContent = 'อัปเดตล่าสุด ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     } catch (e) {
       msg('เชื่อมต่อระบบเก็บคะแนนไม่ได้ ตรวจอินเทอร์เน็ตแล้วกดรีเฟรช', 'err');
@@ -258,6 +261,19 @@
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
 
+  /* ---------- one student's checked worksheet, the same file the student gets ---------- */
+  $('#rows').addEventListener('click', async e => {
+    const b = e.target.closest('[data-pdf]'), s = b && view.list[+b.dataset.pdf];
+    if (!s) return;
+    const sp = b.querySelector('span');
+    b.disabled = true; sp.textContent = 'กำลังสร้าง…';
+    try {
+      await window.PDF.save({ name: s.f.name, cls: s.f.cls, no: s.f.no, minutes: s.f.minutes || D.minutes,
+        attempts: s.sheet.map(r => ({ score: r.score, at: r.at, used: r.used, place: r.place || {} })) });
+      sp.textContent = 'PDF';
+    } catch (err) { console.error(err); sp.textContent = 'ลองอีกครั้ง'; }
+    b.disabled = false;
+  });
   $('#bRefresh').addEventListener('click', () => load(false));
   $('#bOut').addEventListener('click', () => logout('ออกจากระบบแล้ว'));
   $('#fCls').addEventListener('change', view);
