@@ -49,6 +49,8 @@ npx vercel env pull .env.local
 node --env-file=.env.local scripts/set-teacher.mjs
 ```
 
+หลังย้ายไป Firebase แล้ว ให้เติม `--key <ไฟล์คีย์ service account>.json` ต่อท้ายคำสั่ง
+
 **เปิด/ปิดใบงาน** ปุ่มบนสุดของหน้า มีผลกับทุกห้อง
 
 - ปิดแล้วนักเรียนเริ่มทำหรือส่งงานไม่ได้ หน้านักเรียนรู้ภายในประมาณครึ่งนาที และรู้ทันทีตอนกดเริ่มหรือกดส่ง
@@ -56,7 +58,7 @@ node --env-file=.env.local scripts/set-teacher.mjs
 - งานที่ทำเสร็จก่อนปิดแต่ส่งมาช้าเพราะเน็ตหลุด ยังรับตามปกติ
 
 หลังเข้าสู่ระบบจะเห็น ร้อยละที่ผ่าน S1 คะแนนเฉลี่ย จำนวนที่ส่ง Late หัวข้อที่ตอบผิดบ่อย และรายชื่อนักเรียนทุกคน
-เลือกห้อง ค้นหาชื่อ คัดลอกไปวางใน Excel ได้ หน้าอัปเดตเองทุก 30 วินาที
+เลือกห้อง ค้นหาชื่อ คัดลอกไปวางใน Excel ได้ หน้าอัปเดตเองทุก 10 วินาทีเมื่อใช้ Firebase (30 วินาทีกับที่เก็บเดิม) งานที่เพิ่งเข้ามามีพื้นสีเขียว
 
 ปุ่ม **ดาวน์โหลด Excel** ให้ไฟล์ .xlsx ของห้องที่เลือก (เลือก "ทุกห้อง" จะได้ 1 ชีตต่อห้อง)
 มีเลขที่ ชื่อ คะแนน ระดับ S1/A1 ผ่านหรือไม่ เวลาที่ใช้ สถานะการส่ง (ตรงเวลา / Late) และช่องที่ถูก (1) / ผิด (0) ทั้ง 12 ช่อง
@@ -66,14 +68,31 @@ node --env-file=.env.local scripts/set-teacher.mjs
 
 ## ระบบเก็บคะแนน (`backend/`)
 
-Vercel Functions + Vercel Blob (แบบ private) โปรเจกต์ `worksheet11-scores`
+Vercel Functions โปรเจกต์ `worksheet11-scores` เก็บข้อมูลใน **Firebase Firestore** โปรเจกต์ `worksheet11-scores` (สิงคโปร์)
+
+| คอลเลกชัน | เก็บอะไร |
+|---|---|
+| `submissions` | งานที่ส่ง 1 รายการต่อการส่ง 1 ครั้ง |
+| `users` | บัญชีครู (เก็บเฉพาะ hash ของรหัสผ่าน) |
+| `config` | ใบงานเปิดหรือปิด |
+
+เบราว์เซอร์อ่านหรือเขียน Firestore ตรงๆ ไม่ได้ (`backend/firestore.rules` ปิดทั้งหมด) ต้องผ่าน API เท่านั้น
+ถ้ายังไม่ได้ใส่ `FIREBASE_SERVICE_ACCOUNT` API จะใช้ที่เก็บเดิม (Vercel Blob) ดูว่าใช้ที่ไหนอยู่ได้จาก `store` ใน `/api/health`
+
+ย้ายจาก Vercel Blob ไป Firebase (ทำครั้งเดียว รันซ้ำได้ ไม่ลบข้อมูลเดิม): สร้างคีย์ที่ Firebase console → Project settings → Service accounts → Generate new private key แล้วรันใน `backend/`
+
+```bash
+node --env-file=.env.local scripts/connect-firebase.mjs ~/Downloads/<ไฟล์คีย์>.json
+```
+
+อย่า commit ไฟล์คีย์ และลบออกจากเครื่องหลังรันเสร็จ
 
 | API | ใช้ทำอะไร |
 |---|---|
 | `POST /api/submit` | นักเรียนส่งงาน (ตรวจคะแนนและ Late ที่เซิร์ฟเวอร์) |
 | `POST /api/login` | เข้าสู่ระบบ ได้ token อายุ 12 ชั่วโมง |
 | `GET /api/me` | ตรวจว่า token ยังใช้ได้ |
-| `GET /api/results` | คะแนนทั้งหมด (ต้องมี `Authorization: Bearer <token>`) |
+| `GET /api/results` | คะแนนทั้งหมด หรือเฉพาะที่มาใหม่ด้วย `?since=<เวลา ISO>` (ต้องมี `Authorization: Bearer <token>`) |
 | `GET /api/settings` | ใบงานเปิดหรือปิดอยู่ (ใครก็อ่านได้ แคช 10 วินาที) |
 | `POST /api/settings` | เปิด/ปิดใบงาน `{"open": true}` (ต้องมี `Authorization: Bearer <token>`) |
 | `GET /api/health` | สถานะการตั้งค่า (ไม่เปิดเผยค่าลับ) |
@@ -81,7 +100,8 @@ Vercel Functions + Vercel Blob (แบบ private) โปรเจกต์ `wor
 | ตัวแปรบน Vercel | ใช้ทำอะไร |
 |---|---|
 | `SESSION_SECRET` | กุญแจเซ็น token เข้าสู่ระบบ (สุ่มยาว 32 ตัวขึ้นไป) เปลี่ยนค่า = ครูทุกคนต้องเข้าสู่ระบบใหม่ |
-| `BLOB_READ_WRITE_TOKEN` | Vercel ใส่ให้เองตอนเชื่อม Blob store |
+| `FIREBASE_SERVICE_ACCOUNT` | คีย์ service account ของ Firebase (เนื้อไฟล์ JSON) ใส่ด้วย `scripts/connect-firebase.mjs` |
+| `BLOB_READ_WRITE_TOKEN` | ที่เก็บเดิม Vercel ใส่ให้เองตอนเชื่อม Blob store |
 | `ALLOWED_ORIGINS` | (ไม่บังคับ) เว็บที่เรียก API ได้ ค่าเริ่มต้นคือ GitHub Pages และ localhost:8811 |
 
 เปลี่ยนค่าที่ Vercel → Project → Settings → Environment Variables แล้ว deploy ใหม่
