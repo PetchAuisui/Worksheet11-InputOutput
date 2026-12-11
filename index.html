@@ -7,7 +7,7 @@
 <meta name="claude:search" content="ใบงานออนไลน์เรื่องข้อมูลเข้าและข้อมูลออกของระบบรถยนต์อัตโนมัติ สำหรับนักเรียน ม.4 ผู้เรียนลากหรือแตะกล่องข้อความ 12 กล่องไปวางในตาราง 6 หัวข้อ แล้วส่งงานเพื่อตรวจคะแนนพร้อมจับเวลา มีฉากรถยนต์จำลองแต่ละสถานการณ์และแถบแดชบอร์ด Input → Output คล้ายเกมจับคู่หรือใบงานลากวาง">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -20,111 +20,118 @@
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
     <symbol id="i-voice" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></symbol>
-    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
     <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
     <symbol id="i-login" viewBox="0 0 24 24"><path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5M10 17l5-5-5-5M15 12H3"/></symbol>
     <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6"/><path d="M4.6 15a8 8 0 1 0 1.9-8.3L4 10"/></symbol>
-    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
-    <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></symbol>
     <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
     <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
     <symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M3.5 10.5h6M14.5 10.5h6M12 14.5V21"/></symbol>
-    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
   </defs>
 </svg>
 
 <header class="top">
   <div class="top-in">
     <div class="ttl">
-      <h1><span class="nw">ใบงานที่ 11</span> <span class="nw">ข้อมูลเข้า–ข้อมูลออก</span></h1>
+      <h1><span class="nw">ใบงานที่ 11</span> <span class="nw h1-b">ข้อมูลเข้า–ข้อมูลออก</span></h1>
       <p class="sub">ระบบรถยนต์อัตโนมัติ<span class="course"> · รายวิชาเทคโนโลยีและวิทยาการคำนวณ ม.4</span></p>
-      <p class="how">นำข้อความใน 12 กล่อง ไปวางในช่อง <b class="kin">ข้อมูลเข้า</b> และ <b class="kout">ข้อมูลออก</b> ให้ครบทั้ง 6 หัวข้อ</p>
-      <p class="psum" id="pSum"></p>
     </div>
-    <form class="who" id="who" autocomplete="off">
-      <label class="f f-name"><span>ชื่อ-สกุล</span><input id="fName" name="name" type="text" placeholder="พิมพ์ชื่อ-สกุล" maxlength="60"></label>
-      <label class="f f-cls"><span>ชั้น</span><span class="pre"><b>ม.4/</b><input id="fCls" name="cls" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="1" maxlength="2" autocomplete="off"></span></label>
-      <label class="f f-no"><span>เลขที่</span><input id="fNo" name="no" type="text" inputmode="numeric" placeholder="12" maxlength="3"></label>
-    </form>
+    <button type="button" class="me" id="bWho"><svg><use href="#i-user"/></svg><span id="whoT"></span><svg class="me-e"><use href="#i-edit"/></svg></button>
     <div class="clock" id="clock">
       <svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="ring-bg"/><circle cx="22" cy="22" r="19" class="ring-fg" id="ringFg"/></svg>
       <div class="clock-t"><b id="tVal">05:00</b><span id="tLbl">เวลาทำใบงาน</span></div>
-      <div class="clock-c" id="tCtl">
-        <button type="button" class="btn btn-sm btn-light" id="tStart">เริ่ม</button>
-      </div>
     </div>
   </div>
 </header>
 
-<main class="work">
-  <div class="main">
-    <section class="sim" id="sim" aria-label="ภาพจำลองสถานการณ์ของรถยนต์อัตโนมัติ">
-      <div class="scene" id="scene" data-phase="enter">
-        <svg id="road" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMax slice" role="img" aria-label="รถยนต์อัตโนมัติวิ่งบนถนน พร้อมสถานการณ์ที่เซนเซอร์ตรวจพบ"></svg>
-        <div class="spd" aria-hidden="true"><svg><use href="#i-wheel"/></svg><b id="spd">60</b><span>กม./ชม.</span></div>
-        <div class="askp" aria-hidden="true">รถควรทำอะไรต่อ?</div>
+<main>
+  <!-- 1) before the worksheet: how it works, who you are, start -->
+  <section class="start" id="start" aria-labelledby="startH">
+    <div class="guide">
+      <div class="how">
+        <h2>วิธีทำใบงาน</h2>
+        <ol class="steps">
+          <li><b>กรอกชื่อ แล้วกดเริ่ม</b><span>มีเวลาทำ 5 นาที ส่งหลังจากนั้นได้ แต่จะนับเป็น Late</span></li>
+          <li><b>เลือกกล่องข้อความ แล้ววางในตาราง ให้ครบ 12 กล่อง</b><span>แต่ละหัวข้อมีข้อมูลเข้า 1 ช่อง และข้อมูลออก 1 ช่อง</span></li>
+          <li><b>กดส่งงาน แล้วรู้คะแนนทันที</b><span>ดาวน์โหลดใบงานที่ตรวจแล้วเป็น PDF ได้</span></li>
+        </ol>
       </div>
-      <div class="hud">
-        <div class="hud-nav">
-          <div class="tps" id="tps" role="group" aria-label="เลือกสถานการณ์"></div>
-          <span class="now" id="hTopic"></span>
-          <button type="button" class="auto" id="bAuto" aria-pressed="true" aria-label="หยุดเล่นสถานการณ์ต่อเนื่อง"><svg><use href="#i-pause"/></svg><span>เล่นต่อเนื่อง</span></button>
-        </div>
-        <div class="io io-in">
-          <span class="io-k"><svg><use href="#i-gap" id="hIco"/></svg><span class="lab">ข้อมูลเข้า</span><em id="hSensor"></em></span>
-          <b id="hIn"></b>
-        </div>
-        <div class="io-mid" aria-hidden="true"><span class="arr">→</span><svg><use href="#i-chip"/></svg><span>ประมวลผล</span><span class="arr">→</span></div>
-        <div class="io io-out">
-          <span class="io-k"><svg><use href="#i-send"/></svg><span class="lab">ข้อมูลออก</span><em>คำสั่งที่รถทำ</em></span>
-          <b id="hOut"></b>
-        </div>
+      <div class="ex">
+        <p class="ex-t"><b>ตัวอย่าง</b> ที่ปัดน้ำฝนอัตโนมัติ</p>
+        <div class="ex-c ex-in"><span>ข้อมูลเข้า (Input)<small>สิ่งที่รถตรวจพบ</small></span><b>มีเม็ดฝนบนกระจกหน้า</b></div>
+        <svg class="ex-a" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+        <div class="ex-c ex-out"><span>ข้อมูลออก (Output)<small>สิ่งที่รถทำ</small></span><b>เปิดที่ปัดน้ำฝน</b></div>
       </div>
-    </section>
+    </div>
 
+    <form class="who" id="who" autocomplete="off" novalidate>
+      <h2 id="startH">เริ่มทำใบงาน</h2>
+      <p class="who-m" id="whoM" hidden></p>
+      <label class="f f-name"><span>ชื่อ-สกุล</span><input id="fName" name="name" type="text" placeholder="พิมพ์ชื่อ-สกุล" maxlength="60"></label>
+      <label class="f f-cls"><span>ห้อง</span><span class="pre"><b>ม.4/</b><input id="fCls" name="cls" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="1" maxlength="2" autocomplete="off" aria-label="ห้อง ม.4/"></span></label>
+      <label class="f f-no"><span>เลขที่</span><input id="fNo" name="no" type="text" inputmode="numeric" placeholder="12" maxlength="3"></label>
+      <p class="who-e" id="whoE" role="alert"></p>
+      <button type="submit" class="btn btn-go" id="bStart"><svg><use href="#i-play"/></svg><span>เริ่มทำใบงาน (5 นาที)</span></button>
+      <button type="button" class="btn btn-ghost" id="bNew" hidden><svg><use href="#i-reset"/></svg><span>เริ่มใหม่ตั้งแต่ต้น</span></button>
+    </form>
+  </section>
+
+  <!-- the teacher has closed the worksheet -->
+  <section class="closed" id="closed" aria-labelledby="closedH" hidden>
+    <svg><use href="#i-lock"/></svg>
+    <h2 id="closedH">ครูปิดใบงานอยู่</h2>
+    <p id="closedM"></p>
+    <button type="button" class="btn btn-ghost" id="bCheck"><svg><use href="#i-reset"/></svg><span>ตรวจอีกครั้ง</span></button>
+  </section>
+
+  <!-- a finished sheet from this tab can still be downloaded after a reload -->
+  <p class="lastp" id="lastP" hidden><svg><use href="#i-check"/></svg><span id="lastT"></span><button type="button" class="btn btn-ghost" id="bLast"><svg><use href="#i-down"/></svg><span>ดาวน์โหลด PDF</span></button></p>
+
+  <!-- 2) the worksheet -->
+  <div class="work" id="work" hidden>
     <section class="sheet" aria-labelledby="sheetH">
       <h2 id="sheetH" class="sr">ตารางใบงาน</h2>
       <div class="thead" aria-hidden="true">
         <span>หัวข้อ</span>
-        <span class="h-in"><i></i>ข้อมูลเข้า (Input)</span>
-        <span class="h-out"><i></i>ข้อมูลออก (Output)</span>
+        <span class="h-in"><b>ข้อมูลเข้า (Input)</b><small>รถตรวจพบอะไร</small></span>
+        <span class="h-out"><b>ข้อมูลออก (Output)</b><small>รถทำอะไร</small></span>
       </div>
       <div id="rows"></div>
     </section>
+
+    <div class="side">
+      <aside class="tray" id="tray" aria-label="กล่องข้อความ">
+        <div class="tray-h">
+          <h2>กล่องข้อความ</h2>
+          <span class="left" id="left">เหลือ 12 กล่อง</span>
+        </div>
+        <p class="hint" id="hint">แตะกล่องข้อความ แล้วแตะช่องในตารางเพื่อวาง</p>
+        <div class="cards" id="cards"></div>
+        <div class="tray-f">
+          <button type="button" class="btn btn-go" id="bSubmit"><svg><use href="#i-send"/></svg><span>ส่งงาน</span></button>
+          <div class="tray-x">
+            <button type="button" class="btn btn-ghost" id="bPdf" hidden><svg><use href="#i-down"/></svg><span>ดาวน์โหลด PDF</span></button>
+            <button type="button" class="btn btn-ghost" id="bReset"><svg><use href="#i-reset"/></svg><span>เริ่มใหม่</span></button>
+          </div>
+        </div>
+      </aside>
+    </div>
   </div>
 
-  <section class="notes" aria-label="ทบทวนความรู้">
-    <div class="note n-in"><h3>ข้อมูลเข้า (Input)</h3><p>ข้อมูลที่ป้อนเข้าสู่ระบบเพื่อใช้ในการประมวลผล เช่น ค่าที่เซนเซอร์อ่านได้</p></div>
-    <div class="note n-out"><h3>ข้อมูลออก (Output)</h3><p>ผลลัพธ์ที่ได้จากการประมวลผล เช่น คำสั่งที่รถทำตาม</p></div>
-    <div class="note n-cond"><h3>เงื่อนไข (Condition)</h3><p>ข้อกำหนดในการทำงาน ได้แก่ ช่วงค่าข้อมูลเข้า คุณสมบัติผลลัพธ์ และกฎการตัดสินใจ</p></div>
-  </section>
-
-  <div class="side">
-    <aside class="tray" id="tray" aria-label="กล่องข้อความ">
-      <div class="tray-h">
-        <h2>กล่องข้อความ</h2>
-        <span class="left" id="left">เหลือ 12 กล่อง</span>
-      </div>
-      <p class="hint" id="hint">แตะกล่องข้อความ แล้วแตะช่องในตารางเพื่อวาง</p>
-      <div class="cards" id="cards"></div>
-      <div class="tray-f">
-        <div class="prog" aria-hidden="true" id="prog"></div>
-        <button type="button" class="btn btn-go" id="bSubmit"><svg><use href="#i-send"/></svg><span>ส่งงาน</span></button>
-        <div class="tray-x">
-          <button type="button" class="btn btn-ghost" id="bReset" aria-label="เริ่มทำใหม่" title="เริ่มใหม่"><svg><use href="#i-reset"/></svg><span>เริ่มใหม่</span></button>
-        </div>
-      </div>
+  <div class="more">
+    <section class="notes" aria-label="ทบทวนความรู้">
+      <div class="note n-in"><h3>ข้อมูลเข้า (Input)</h3><p>ข้อมูลที่ป้อนเข้าสู่ระบบเพื่อใช้ในการประมวลผล เช่น ค่าที่เซนเซอร์อ่านได้</p></div>
+      <div class="note n-out"><h3>ข้อมูลออก (Output)</h3><p>ผลลัพธ์ที่ได้จากการประมวลผล เช่น คำสั่งที่รถทำตาม</p></div>
+      <div class="note n-cond"><h3>เงื่อนไข (Condition)</h3><p>ข้อกำหนดในการทำงาน ได้แก่ ช่วงค่าข้อมูลเข้า คุณสมบัติผลลัพธ์ และกฎการตัดสินใจ</p></div>
+    </section>
+    <aside class="teach" aria-labelledby="teachH">
+      <div><h3 id="teachH">สำหรับครู</h3><p>ดูคะแนนทุกห้อง เปิดหรือปิดใบงาน และดาวน์โหลด Excel</p></div>
+      <a class="btn btn-light" href="teacher.html"><svg><use href="#i-login"/></svg><span>เข้าสู่ระบบครู</span></a>
     </aside>
   </div>
-
-  <aside class="teach" aria-labelledby="teachH">
-    <span class="teach-k"><svg><use href="#i-user"/></svg>สำหรับครู</span>
-    <h3 id="teachH">ดูคะแนนนักเรียนทุกห้อง</h3>
-    <p>ใช้บัญชีครู · ดาวน์โหลดเป็น Excel ได้</p>
-    <a class="btn btn-light" href="teacher.html"><svg><use href="#i-login"/></svg><span>เข้าสู่ระบบครู</span></a>
-  </aside>
 </main>
 
 <div class="sr" aria-live="polite" id="live"></div>
@@ -140,11 +147,37 @@
   </div>
 </dialog>
 
+<dialog class="dlg dlg-sim" id="dSim" aria-label="ดูสถานการณ์ของรถยนต์อัตโนมัติ">
+  <section class="sim" id="sim">
+    <div class="sim-h"><h2 id="hTopic"></h2><button type="button" class="sim-x" id="simX" aria-label="ปิด กลับไปที่ตาราง"><svg><use href="#i-x"/></svg></button></div>
+    <div class="scene" id="scene" data-phase="enter">
+      <svg id="road" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMax slice" role="img" aria-label="รถยนต์อัตโนมัติวิ่งบนถนน พร้อมสถานการณ์ที่เซนเซอร์ตรวจพบ"></svg>
+      <div class="spd" aria-hidden="true"><svg><use href="#i-wheel"/></svg><b id="spd">60</b><span>กม./ชม.</span></div>
+      <div class="askp" aria-hidden="true">รถควรทำอะไรต่อ?</div>
+    </div>
+    <div class="hud">
+      <div class="io io-in">
+        <span class="io-k"><svg><use href="#i-gap" id="hIco"/></svg><span class="lab">ข้อมูลเข้า</span><em id="hSensor"></em></span>
+        <b id="hIn"></b>
+      </div>
+      <div class="io-mid" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></div>
+      <div class="io io-out">
+        <span class="io-k"><svg><use href="#i-send"/></svg><span class="lab">ข้อมูลออก</span><em>คำสั่งที่รถทำ</em></span>
+        <b id="hOut"></b>
+      </div>
+      <div class="hud-nav">
+        <div class="tps" id="tps" role="group" aria-label="เลือกสถานการณ์"></div>
+        <button type="button" class="btn btn-light" id="simBack">กลับไปที่ตาราง</button>
+      </div>
+    </div>
+  </section>
+</dialog>
+
 <dialog class="dlg dlg-r" id="dRes" aria-labelledby="resT">
   <div class="pass">
     <div class="pass-top">
       <svg class="pass-ic"><use href="#i-wheel"/></svg>
-      <div><b id="resT">บัตรผ่านทดสอบระบบ AV-11</b><span>ใบงานที่ 11 · ข้อมูลเข้า–ข้อมูลออก</span></div>
+      <div><b id="resT">ผลการตรวจใบงาน</b><span>ใบงานที่ 11 · ข้อมูลเข้า–ข้อมูลออก</span></div>
     </div>
     <div class="pass-body">
       <div class="score"><p><b id="rScore">0</b><span>/12</span></p><small>ช่องถูกต้อง</small></div>
@@ -161,19 +194,20 @@
       <div class="lvl" id="rA1"><b></b><span>A1 ส่งงานตรงต่อเวลา</span><em></em></div>
     </div>
   </div>
+  <p class="send" id="rSend" hidden><svg><use href="#i-send"/></svg><span id="rSendT"></span><button type="button" class="btn btn-sm btn-ghost" id="rResend">ส่งอีกครั้ง</button></p>
   <div class="rrows" id="rRows"></div>
   <p class="retry" id="rRetry"></p>
-  <p class="send" id="rSend" hidden><svg><use href="#i-send"/></svg><span id="rSendT"></span><button type="button" class="btn btn-sm btn-ghost" id="rResend">ส่งอีกครั้ง</button></p>
-  <div class="dlg-a">
+  <div class="dlg-a dlg-a-r">
+    <button type="button" class="btn btn-go" id="rPdf"><svg><use href="#i-down"/></svg><span>โหลดใบงานที่ตรวจแล้ว (PDF)</span></button>
     <button type="button" class="btn btn-ghost" id="rFix"><svg><use href="#i-edit"/></svg>แก้ช่องที่ผิด</button>
-    <button type="button" class="btn btn-ghost" id="rCopy"><svg><use href="#i-copy"/></svg><span>คัดลอกผล</span></button>
-    <button type="button" class="btn btn-ghost" id="rPrint"><svg><use href="#i-print"/></svg>พิมพ์</button>
-    <button type="button" class="btn btn-go" id="rClose">ปิด</button>
+    <button type="button" class="btn btn-ghost" id="rNew"><svg><use href="#i-reset"/></svg>ทำใบงานใหม่</button>
+    <button type="button" class="btn btn-ghost" id="rClose">ปิด</button>
   </div>
 </dialog>
 
 <script src="js/data.js"></script>
 <script src="js/scene.js"></script>
+<script src="js/pdf.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

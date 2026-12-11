@@ -2,6 +2,7 @@
 {
   const D = window.WS, T = D.topics;
   const KEY = 'ws11-av-v1';
+  const API = (D.api || '').replace(/\/$/, '');
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const CARDS = T.flatMap((t, i) => [
@@ -14,24 +15,47 @@
   const fine = matchMedia('(pointer: fine)');
 
   /* ---------- state ---------- */
-  const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+  const now = () => Date.now();
+  const newId = () => (crypto.randomUUID ? crypto.randomUUID() : now().toString(36) + Math.random().toString(36).slice(2));
   const fresh = (k = {}) => ({
-    cid: k.cid || newId(),
+    cid: newId(),
     seed: 1 + Math.floor(Math.random() * 2147483000), place: {}, marks: null,
     name: k.name || '', cls: k.cls || '', no: k.no || '', minutes: D.minutes,
-    startAt: null, attempts: [], locked: false
+    startAt: null, pausedAt: null, attempts: [], locked: false
   });
-  function load() {
-    try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s && s.place ? Object.assign(fresh(), s) : null; }
-    catch (e) { return null; }
+  /* JSON in web storage; keeps working from memory when the browser blocks it (private mode) */
+  const keep = (area, key) => {
+    let ram = null, blocked = false;
+    return {
+      get() { if (blocked) return ram; try { return JSON.parse(window[area].getItem(key) || 'null'); } catch (e) { return ram; } },
+      set(v) { ram = v; try { v === null ? window[area].removeItem(key) : window[area].setItem(key, JSON.stringify(v)); } catch (e) { blocked = true; } }
+    };
+  };
+  const sheetBox = keep('localStorage', KEY);
+  const outBox = keep('localStorage', 'ws11-outbox');   // finished sheets the score API has not received yet
+  const lastBox = keep('sessionStorage', 'ws11-last');  // this tab's last finished sheet, for its PDF after a reload
+  const save = () => sheetBox.set(S);
+  const outbox = () => { const v = outBox.get(); return Array.isArray(v) ? v : []; };
+
+  let S = (v => v && v.place ? Object.assign(fresh(), v) : fresh())(sheetBox.get());
+  /* Opening the site always lets a student start straight away:
+     a finished sheet is put away (its unsent scores stay in the outbox), a half-done one can be continued or dropped. */
+  {
+    for (const k of ['reveal', 'peeked', 'seen']) { if (k === 'peeked' && S[k] && !S.attempts.length) S = fresh(S); delete S[k]; }
+    const old = S.attempts.map((a, i) => ({ a, i })).filter(x => x.a.sent === false && x.a.place);
+    if (old.length) outBox.set([...outbox(), ...old.map(({ a, i }) => entry(a, i + 1))]);
+    const last = S.attempts[S.attempts.length - 1];
+    const idle = now() - (S.pausedAt || (last ? last.at : S.startAt) || now());
+    if (S.locked || idle > (S.pausedAt ? 12 : 1) * 3600e3) S = fresh();
+    if (!S.attempts.length) S.minutes = D.minutes;
+    for (const a of S.attempts) delete a.sent;
+    save();
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* โหมดส่วนตัว: ทำงานต่อได้แต่ไม่บันทึก */ } }
-  let S = load() || fresh();
-  /* the student page used to have an answer key that locked an unsent sheet; give such a sheet back */
-  if (S.peeked && !S.attempts.length) { S = fresh(S); save(); }
-  if ('reveal' in S || 'peeked' in S || 'seen' in S) { delete S.reveal; delete S.peeked; delete S.seen; save(); }
-  if (!S.attempts.length) S.minutes = D.minutes; // the time limit is fixed; a finished sheet keeps the limit it was done under
   let sel = null;
+  let open = true;      // has the teacher left the worksheet open?
+  let onStart = true;   // the start screen is showing
+  const finished = () => S.attempts.length > 0 && S.locked;
+  const placed = () => Object.keys(S.place).length;
 
   function order() {
     let s = S.seed; const a = SLOTS.slice();
@@ -77,23 +101,23 @@
   }
 
   function renderTray() {
-    const left = order().filter(id => !slotOf(id));
-    const n = SLOTS.length - left.length;
-    $('#cards').innerHTML = left.length
+    const left = order().filter(id => !slotOf(id)), n = SLOTS.length - left.length, done = finished();
+    const right = done ? S.attempts[S.attempts.length - 1].score : 0;
+    $('#cards').innerHTML = left.length && !done
       ? left.map(cardHTML).join('')
-      : `<p class="empty"><svg><use href="#i-check"/></svg>${S.locked ? 'ส่งงานแล้ว' : 'วางครบ 12 กล่องแล้ว กดส่งงานได้เลย'}</p>`;
-    $('#left').textContent = `เหลือ ${left.length} กล่อง`;
-    $('#prog').innerHTML = SLOTS.map(k => {
-      const m = S.marks ? S.marks[k] : undefined;
-      return `<i class="${m === true ? 'g' : m === false ? 'r' : S.place[k] ? 'on' : ''}"></i>`;
-    }).join('');
-    $('#hint').textContent = S.locked ? (D.api && S.attempts.some(a => !a.sent && a.place) ? 'ส่งงานแล้ว แต่คะแนนยังไปไม่ถึงครู เปิดผลการตรวจแล้วกดส่งอีกครั้ง' : 'ส่งงานแล้ว ดูผล หรือแก้เฉพาะช่องที่ผิดได้')
+      : `<p class="empty"><svg><use href="#i-check"/></svg>${done ? 'ส่งงานแล้ว' : 'วางครบ 12 กล่องแล้ว กดส่งงานได้เลย'}</p>`;
+    $('#left').textContent = done ? '' : `เหลือ ${left.length} กล่อง`;
+    $('#hint').textContent = done ? (D.api && unsent() ? 'คะแนนยังไปไม่ถึงครู กดดูผลการตรวจ แล้วกดส่งอีกครั้ง' : right === SLOTS.length ? 'ถูกครบทั้ง 12 ช่อง' : `ถูก ${right} จาก 12 ช่อง กดดูผลการตรวจเพื่อแก้ช่องที่ผิดได้`)
       : overtime() && !sel ? 'หมดเวลาแล้ว ส่งงานได้ แต่จะนับเป็น Late'
-      : sel ? (slotOf(sel) ? `ย้าย “${BY[sel].text}” → แตะช่องอื่น หรือแตะถาดนี้เพื่อนำกลับ` : `เลือก “${BY[sel].text}” → แตะช่องในตารางเพื่อวาง`)
-      : fine.matches ? 'คลิกกล่องข้อความแล้วคลิกช่องในตาราง หรือลากไปวางก็ได้' : 'แตะกล่องข้อความ แล้วแตะช่องในตารางเพื่อวาง';
-    $('#tray').classList.toggle('has-sel', !!sel);
-    $('#bSubmit span').textContent = S.attempts.length && S.locked ? 'ดูผลการตรวจ' : `ส่งงาน${overtime() ? ' (Late)' : ''} ${n}/12`;
+      : sel ? (slotOf(sel) ? 'แตะช่องใหม่เพื่อย้าย หรือแตะตรงนี้เพื่อนำกลับ' : 'แตะช่องในตารางที่จะวางกล่องนี้')
+      : fine.matches ? 'คลิกกล่อง แล้วคลิกช่องในตาราง (หรือลากไปวาง)' : 'แตะกล่อง แล้วแตะช่องในตาราง';
+    const t = $('#tray');
+    t.classList.toggle('has-sel', !!sel); t.classList.toggle('is-done', done);
+    $('#tray h2').textContent = done ? 'ส่งงานแล้ว' : 'กล่องข้อความ';
+    $('#bSubmit span').textContent = done ? 'ดูผลการตรวจ' : `ส่งงาน${overtime() ? ' (Late)' : ''} ${n}/12`;
     $('#bSubmit').classList.toggle('is-late', overtime());
+    $('#bPdf').hidden = !S.attempts.length;
+    $('#bReset span').textContent = done ? 'ทำใบงานใหม่' : 'เริ่มใหม่';
   }
 
   function render() {
@@ -122,7 +146,7 @@
     if (from !== k) {
       S.place[k] = id;
       if (from) { if (occ) S.place[from] = occ; else delete S.place[from]; }
-      startClock(); save();
+      save();
       say(`วาง ${BY[id].text} ในช่อง${sideName(k)} หัวข้อ${T[BY[k].row].name}`);
     }
     render(); bump(k);
@@ -148,7 +172,7 @@
     if (Date.now() < suppress) return;
     const t = e.target;
     const pl = t.closest('[data-play]');
-    if (pl) { if (window.Scene) window.Scene.play(+pl.dataset.play, true); return; }
+    if (pl) { openSim(+pl.dataset.play); return; }
     const r = t.closest('[data-rm]');
     if (r) { unplace(r.dataset.rm); return; }
     const slot = t.closest('.slot');
@@ -207,9 +231,9 @@
   /* ---------- clock ---------- */
   const RING = 119.4;
   const fmt = s => { s = Math.max(0, Math.round(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
-  function startClock() { if (!S.startAt && !S.locked) { S.startAt = Date.now(); save(); tick(); } }
+  const worked = () => (S.pausedAt || now()) - S.startAt; // the clock stands still while the teacher has the worksheet closed
   /* time is up while still working: the sheet can still be sent, but it counts as Late */
-  const overtime = () => !!S.startAt && !S.attempts.length && Date.now() - S.startAt > S.minutes * 60000;
+  const overtime = () => !!S.startAt && !S.attempts.length && worked() > S.minutes * 60000;
   const isLate = a => !!a && a.used > S.minutes * 60;
   let lastSt = '';
   function tick() {
@@ -218,46 +242,149 @@
     if (!S.startAt) { v = fmt(lim); l = `เวลาทำใบงาน ${S.minutes} นาที`; st = 'idle'; frac = 1; }
     else if (first) { v = fmt(first.used); l = isLate(first) ? 'ใช้เวลา · ส่ง Late' : 'ใช้เวลา · ส่งตรงเวลา'; st = isLate(first) ? 'lated' : 'done'; frac = 1; }
     else {
-      const left = lim - (Date.now() - S.startAt) / 1000;
+      const left = lim - worked() / 1000;
       if (left >= 0) { v = fmt(left); l = 'เหลือเวลา'; st = left < 60 ? 'warn' : 'run'; frac = left / lim; }
-      else { v = '+' + fmt(-left); l = 'หมดเวลา · ส่งตอนนี้เป็น Late'; st = 'late'; frac = 0; }
+      else { v = '+' + fmt(-left); l = 'หมดเวลา · ส่งเป็น Late'; st = 'late'; frac = 0; }
     }
     $('#tVal').textContent = v; $('#tLbl').textContent = l; $('#clock').dataset.s = st;
     $('#ringFg').style.strokeDashoffset = (RING * (1 - frac)).toFixed(1);
-    $('#tCtl').hidden = !!S.startAt;
     if (st !== lastSt) {
       if (st === 'late' && lastSt === 'warn') say('หมดเวลา 5 นาทีแล้ว ยังส่งงานได้ แต่จะนับเป็น Late');
       lastSt = st;
       renderTray();
     }
   }
-  $('#tStart').addEventListener('click', startClock);
   setInterval(tick, 500);
 
   /* ---------- student fields ---------- */
   /* class is always ม.4/<room>: students type only the room number */
   const CLS = 'ม.4/';
   const roomOf = v => (String(v || '').match(/(\d{1,2})\s*$/) || [])[1] || '';
-  if (!S.attempts.length) { const r = roomOf(S.cls), c = r ? CLS + r : ''; if (c !== S.cls) { S.cls = c; save(); } }
-  for (const [id, f] of [['fName', 'name'], ['fCls', 'cls'], ['fNo', 'no']]) {
-    const el = document.getElementById(id);
-    el.value = f === 'cls' ? roomOf(S.cls) : S[f];
-    el.addEventListener('input', () => {
+  const FIELDS = [['fName', 'name', 'ชื่อ-สกุล'], ['fCls', 'cls', 'ห้อง'], ['fNo', 'no', 'เลขที่']];
+  const el = id => document.getElementById(id);
+  for (const [id, f] of FIELDS) {
+    el(id).addEventListener('input', e => {
+      const t = e.target;
       if (f === 'cls') {
-        const d = el.value.replace(/\D/g, '').slice(0, 2);
-        if (d !== el.value) el.value = d;
+        const d = t.value.replace(/\D/g, '').slice(0, 2);
+        if (d !== t.value) t.value = d;
         S.cls = d ? CLS + d : '';
-      } else S[f] = el.value;
-      el.classList.remove('need'); save();
+      } else S[f] = t.value;
+      t.classList.remove('need'); $('#whoE').textContent = ''; save();
     });
   }
-  $('#who').addEventListener('submit', e => e.preventDefault());
+  function fillWho() {
+    const r = roomOf(S.cls);
+    S.cls = r ? CLS + r : '';
+    for (const [id, f] of FIELDS) { el(id).value = f === 'cls' ? r : S[f]; el(id).readOnly = S.attempts.length > 0; el(id).classList.remove('need'); }
+    $('#whoE').textContent = '';
+  }
+  /* marks the empty fields and returns false when something is missing */
+  function whoOk() {
+    const miss = FIELDS.filter(([, f]) => !(f === 'cls' ? roomOf(S.cls) : S[f].trim()));
+    for (const [id] of FIELDS) el(id).classList.toggle('need', miss.some(m => m[0] === id));
+    $('#whoE').textContent = miss.length ? 'กรอก' + miss.map(m => m[2]).join(' และ') + 'ก่อน' : '';
+    if (miss.length) el(miss[0][0]).focus();
+    return !miss.length;
+  }
 
-  /* ---------- bottom dock height (narrow screens) ---------- */
+  /* ---------- screens: start · closed · worksheet ---------- */
+  function paint() {
+    const v = !open && !finished() ? 'closed' : onStart ? 'start' : 'work', n = placed(), going = !!S.startAt;
+    document.body.dataset.view = v;
+    $('#start').hidden = v !== 'start'; $('#closed').hidden = v !== 'closed'; $('#work').hidden = v !== 'work';
+    $('#clock').hidden = v === 'closed' || (v === 'start' && !going);
+    $('#bWho').hidden = v !== 'work';
+    $('#bWho').disabled = S.attempts.length > 0;
+    $('#whoT').textContent = `${S.name.trim()} · ${S.cls} · เลขที่ ${S.no.trim()}`;
+    $('#bWho').setAttribute('aria-label', `${$('#whoT').textContent}${S.attempts.length ? '' : ' แก้ไขชื่อ'}`);
+    $('#startH').textContent = going ? 'ทำต่อจากเดิม' : 'เริ่มทำใบงาน';
+    $('#whoM').hidden = !going;
+    $('#whoM').textContent = S.attempts.length ? 'กำลังแก้ช่องที่ผิดอยู่' : `วางไว้แล้ว ${n} จาก 12 กล่อง${S.pausedAt ? ' เวลาหยุดไว้ให้แล้ว' : ' เวลายังเดินอยู่'}`;
+    $('#bStart span').textContent = going ? 'ทำต่อ' : `เริ่มทำใบงาน (${D.minutes} นาที)`;
+    $('#start').classList.toggle('going', going);
+    $('#bNew').hidden = !going;
+    $('#closedM').textContent = (going
+      ? `งานที่ทำไว้ยังอยู่ครบ วางแล้ว ${n} จาก 12 กล่อง และเวลาหยุดนับแล้ว เมื่อครูเปิดใบงาน หน้านี้จะให้ทำต่อเอง`
+      : 'ยังเริ่มทำไม่ได้ เมื่อครูเปิดใบงาน หน้านี้จะให้เริ่มทำเอง').replace('ใบงาน', 'ใบ\u2060งาน'); // keeps the word on one line
+    const last = v === 'work' ? null : lastBox.get();
+    $('#lastP').hidden = !last;
+    if (last) $('#lastT').textContent = `ใบงานที่เพิ่งส่งของ ${last.name} ได้ ${last.attempts[0].score}/12`;
+  }
+  const toTop = () => scrollTo({ top: 0, behavior: 'instant' });
+
+  async function begin() {
+    if (!whoOk() || busy) return;
+    busy = true; $('#bStart').disabled = true;
+    await checkOpen();
+    busy = false; $('#bStart').disabled = false;
+    if (!open) return;
+    if (!S.startAt) { S.startAt = now(); lastBox.set(null); }
+    else if (S.pausedAt) S.startAt += now() - S.pausedAt;
+    S.pausedAt = null; onStart = false; save();
+    render(); paint(); tick(); toTop();
+    const c = $('#cards .card'); if (c) c.focus({ preventScroll: true });
+    say('เริ่มจับเวลาแล้ว เลือกกล่องข้อความ แล้ววางในช่องของตาราง');
+  }
+  /* an empty sheet on the start screen, for the same student or the next one */
+  function newSheet() {
+    S = fresh(); sel = null; onStart = true; save();
+    if ($('#dRes').open) $('#dRes').close();
+    fillWho(); render(); paint(); tick(); toTop();
+    if (fine.matches) el('fName').focus({ preventScroll: true });
+  }
+  let busy = false;
+  $('#who').addEventListener('submit', e => { e.preventDefault(); begin(); });
+  $('#bNew').addEventListener('click', newSheet);
+  $('#bWho').addEventListener('click', () => { onStart = true; sel = null; render(); paint(); toTop(); el('fName').focus(); });
+
+  /* ---------- the teacher can close the worksheet ---------- */
+  function setOpen(v) {
+    if (v === open) return;
+    open = v;
+    if (!v && !finished()) {
+      if (S.startAt && !S.attempts.length && !S.pausedAt) { S.pausedAt = now(); save(); }
+      onStart = true; sel = null;
+      endAsk(false); closeSim();
+      say('ครูปิดใบงานแล้ว');
+    }
+    render(); paint(); tick(); heart();
+  }
+  /* no answer (no internet) keeps the last known state, so the worksheet still works offline */
+  async function checkOpen(wait = 3000) {
+    if (!D.api) return open;
+    const c = new AbortController(), t = setTimeout(() => c.abort(), wait);
+    try {
+      const r = await fetch(API + '/api/settings', { signal: c.signal, cache: 'no-store' });
+      const s = r.ok ? await r.json() : null;
+      if (s && typeof s.open === 'boolean') setOpen(s.open);
+    } catch (e) { /* ใช้สถานะล่าสุดที่รู้ */ } finally { clearTimeout(t); }
+    return open;
+  }
+  let beat = 0;
+  function heart() {
+    clearTimeout(beat);
+    beat = setTimeout(async () => {
+      if (!document.hidden) { if (!finished()) await checkOpen(); if (outbox().length) await sendAll(); }
+      heart();
+    }, open ? 25000 : 10000);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (!finished()) checkOpen(); if (outbox().length) sendAll(); } });
+  addEventListener('online', () => { checkOpen(); sendAll(); });
+  $('#bCheck').addEventListener('click', async () => {
+    const b = $('#bCheck'), sp = b.querySelector('span');
+    b.disabled = true; await checkOpen(); b.disabled = false;
+    if (!open) { sp.textContent = 'ยังปิดอยู่'; setTimeout(() => { sp.textContent = 'ตรวจอีกครั้ง'; }, 2000); }
+  });
+
+  /* ---------- header and bottom dock height ---------- */
   const dockMq = matchMedia('(max-width: 900px)');
-  const setDock = () => document.body.style.setProperty('--dock', dockMq.matches ? $('#tray').offsetHeight + 'px' : '0px');
+  const setDock = () => {
+    document.body.style.setProperty('--dock', dockMq.matches ? $('#tray').offsetHeight + 'px' : '0px');
+    document.body.style.setProperty('--head', $('.top').offsetHeight + 'px');
+  };
   const dockRo = new ResizeObserver(setDock);
-  dockRo.observe($('#tray'));
+  dockRo.observe($('#tray')); dockRo.observe($('.top'));
   dockMq.addEventListener('change', setDock);
 
   /* ---------- submit, result, reset ---------- */
@@ -287,60 +414,58 @@
   $('#dAsk').addEventListener('close', () => endAsk(false));
 
   async function submit() {
-    if (S.attempts.length && S.locked) { showResult(false); return; }
-    const miss = [['fName', S.name.trim(), 'ชื่อ-สกุล'], ['fCls', roomOf(S.cls), 'ห้อง'], ['fNo', S.no.trim(), 'เลขที่']].filter(x => !x[1]);
-    if (miss.length) {
-      for (const [id] of miss) document.getElementById(id).classList.add('need');
-      document.getElementById(miss[0][0]).focus();
-      const m = 'กรอก' + miss.map(x => x[2]).join(' ') + 'ด้านบนก่อนส่งงาน';
-      $('#hint').textContent = m; say(m);
-      return;
-    }
-    const n = Object.keys(S.place).length;
+    if (finished()) { showResult(false); return; }
+    if (busy) return;
+    if (!whoOk()) { onStart = true; paint(); whoOk(); return; }
+    const n = placed();
     if (n < SLOTS.length && !(await ask('ยังวางไม่ครบ', `วางแล้ว ${n} จาก 12 ช่อง ช่องที่ว่างจะนับว่าผิด ต้องการส่งเลยไหม?`, 'ส่งเลย', 'ทำต่อ'))) return;
-    const at = Date.now();
-    if (!S.startAt) S.startAt = at;
+    const at = now();
+    busy = true; await checkOpen(2500); busy = false;
+    if (!open) return; // the closed screen is showing; the cards stay where they are
     S.marks = Object.fromEntries(SLOTS.map(k => [k, S.place[k] === k]));
-    const score = SLOTS.filter(k => S.marks[k]).length;
-    S.attempts.push({ score, at, used: Math.round((at - S.startAt) / 1000), place: { ...S.place }, sent: false });
-    S.locked = true; sel = null; save(); render(); tick(); lockWho();
+    const a = { score: SLOTS.filter(k => S.marks[k]).length, at, used: Math.round((at - S.startAt) / 1000), place: { ...S.place } };
+    S.attempts.push(a);
+    S.locked = true; sel = null; save();
+    if (D.api) outBox.set([...outbox(), entry(a, S.attempts.length)]);
+    lastBox.set(record());
+    fillWho(); render(); paint(); tick();
     showResult(true);
     sendAll();
   }
+  const record = () => ({ name: S.name.trim(), cls: S.cls, no: S.no.trim(), minutes: S.minutes, attempts: S.attempts.map(({ score, at, used, place }) => ({ score, at, used, place })) });
 
-  /* ---------- send attempts to the teacher's score API ---------- */
-  let sending = false, sendErr = false;
+  /* ---------- send finished sheets to the teacher's score API ---------- */
+  function entry(a, attempt) { return { cid: S.cid, attempt, at: a.at, name: S.name, cls: S.cls, no: S.no, used: a.used, minutes: S.minutes, place: a.place }; }
+  const unsent = () => outbox().some(e => e.cid === S.cid);
+  let sending = false, sendErr = '';
   function sendUI() {
-    const el = $('#rSend'), last = S.attempts[S.attempts.length - 1];
-    if (!D.api || !last) { el.hidden = true; return; }
-    el.hidden = false;
-    const ok = S.attempts.every(a => a.sent || !a.place);
-    el.dataset.s = ok ? 'ok' : sending ? 'wait' : sendErr ? 'fail' : 'wait';
-    $('#rSendT').textContent = ok ? 'ส่งคะแนนถึงครูแล้ว' : sending ? 'กำลังส่งคะแนนถึงครู…' : sendErr ? 'ยังส่งคะแนนถึงครูไม่ได้ ตรวจอินเทอร์เน็ตแล้วกดส่งอีกครั้ง' : 'รอส่งคะแนนถึงครู';
+    const box = $('#rSend');
+    box.hidden = !D.api || !S.attempts.length;
+    if (box.hidden) return;
+    const ok = !unsent();
+    box.dataset.s = ok ? 'ok' : sending || !sendErr ? 'wait' : 'fail';
+    $('#rSendT').textContent = ok ? 'ส่งคะแนนถึงครูแล้ว' : sending || !sendErr ? 'กำลังส่งคะแนนถึงครู…'
+      : sendErr === 'closed' ? 'ครูปิดรับงานแล้ว คะแนนนี้ยังไม่ถึงครู แจ้งครูได้เลย' : 'ยังส่งคะแนนถึงครูไม่ได้ ตรวจอินเทอร์เน็ตแล้วกดส่งอีกครั้ง';
     $('#rResend').hidden = ok || sending;
   }
   async function sendAll() {
-    if (!D.api || sending) return;
-    sending = true; sendErr = false; sendUI();
-    for (let i = 0; i < S.attempts.length; i++) {
-      const a = S.attempts[i];
-      if (a.sent || !a.place) continue;
+    if (!D.api || sending || !outbox().length) return;
+    sending = true; sendErr = ''; sendUI();
+    for (const e of outbox()) {
       try {
-        const r = await fetch(D.api.replace(/\/$/, '') + '/api/submit', {
+        const { at, ...d } = e;
+        const r = await fetch(API + '/api/submit', {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ name: S.name, cls: S.cls, no: S.no, cid: S.cid, attempt: i + 1, used: a.used, minutes: S.minutes, place: a.place || {} })
+          body: JSON.stringify({ ...d, ago: Math.max(0, Math.round((now() - at) / 1000)) })
         });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        a.sent = true; save();
-      } catch (e) { sendErr = true; break; }
+        if (r.status === 403) { sendErr = 'closed'; continue; }
+        if (!r.ok && r.status !== 400) throw new Error('HTTP ' + r.status); // 400 = never going to be accepted
+        outBox.set(outbox().filter(x => x.cid !== e.cid || x.attempt !== e.attempt));
+      } catch (err) { sendErr = 'net'; break; }
     }
     sending = false; sendUI(); renderTray();
-    say(sendErr ? 'ยังส่งคะแนนถึงครูไม่ได้' : 'ส่งคะแนนถึงครูแล้ว');
-  }
-  function lockWho() {
-    const done = S.attempts.length > 0;
-    for (const id of ['fName', 'fCls', 'fNo']) document.getElementById(id).readOnly = done;
+    if (S.attempts.length) say(unsent() ? 'ยังส่งคะแนนถึงครูไม่ได้' : 'ส่งคะแนนถึงครูแล้ว');
   }
 
   const badge = (lab, ok) => `<span class="rb ${ok ? 'y' : 'n'}"><svg><use href="#i-${ok ? 'check' : 'x'}"/></svg>${lab}</span>`;
@@ -350,12 +475,12 @@
     el.querySelector('b').textContent = r.level;
     el.querySelector('em').textContent = r.label + (pass ? '' : ' · ยังไม่ผ่านเกณฑ์');
   }
-  function showResult(anim, open = true) {
+  function showResult(anim) {
     const a0 = S.attempts[0], last = S.attempts[S.attempts.length - 1];
     if (!a0) return;
     const s1 = lvS1(a0.score), a1 = lvA1(Math.max(0, a0.used - S.minutes * 60));
     $('#rName').textContent = S.name.trim() || '–';
-    $('#rCls').textContent = `${S.cls.trim() || '–'} · ${S.no.trim() || '–'}`;
+    $('#rCls').textContent = `${S.cls.trim() || '–'} · เลขที่ ${S.no.trim() || '–'}`;
     $('#rTime').textContent = `${fmt(a0.used)} จาก ${S.minutes} นาที`;
     $('#rLate').textContent = isLate(a0) ? `Late · เกิน ${fmt(a0.used - S.minutes * 60)}` : 'ส่งตรงเวลา';
     $('#rLate').classList.toggle('late', isLate(a0));
@@ -363,84 +488,78 @@
     setLv('#rS1', s1, s1.level >= R.passS1);
     setLv('#rA1', a1, a1.level >= R.passA1);
     $('#rRows').innerHTML = T.map(t => `<div class="rr"><svg class="ic"><use href="#${t.icon}"/></svg><span>${esc(t.name)}</span>${badge('เข้า', S.marks[t.key + '-in'])}${badge('ออก', S.marks[t.key + '-out'])}</div>`).join('');
-    $('#rRetry').textContent = S.attempts.length > 1 ? `ส่งแก้ครั้งที่ ${S.attempts.length} ถูก ${last.score}/12 · คะแนนและระดับบนบัตรใช้ผลการส่งครั้งแรก` : '';
+    $('#rRetry').textContent = S.attempts.length > 1 ? `ส่งแก้ครั้งที่ ${S.attempts.length} ถูก ${last.score}/12 · คะแนนและระดับด้านบนใช้ผลการส่งครั้งแรก` : '';
     $('#rRetry').hidden = S.attempts.length < 2;
-    $('#rFix').hidden = last.score === SLOTS.length || !S.locked;
+    $('#rFix').hidden = last.score === SLOTS.length || !open;
     sendUI();
-    $('#pSum').textContent = `ส่งงาน ${hhmm(a0.at)} น.${isLate(a0) ? ' (Late)' : ''} · ถูก ${a0.score}/12 · S1 ระดับ ${s1.level} ${s1.label} · A1 ระดับ ${a1.level} ${a1.label}`;
     const d = $('#dRes');
-    if (open && !d.open) d.showModal();
-    const el = $('#rScore');
-    if (!anim || reduce.matches) { el.textContent = a0.score; return; }
+    if (!d.open) d.showModal();
+    d.scrollTop = 0;
+    const n = $('#rScore');
+    if (!anim || reduce.matches) { n.textContent = a0.score; return; }
     const t0 = performance.now();
-    const step = t => { const p = Math.min(1, (t - t0) / 700); el.textContent = Math.round(a0.score * p); if (p < 1) requestAnimationFrame(step); };
+    const step = t => { const p = Math.max(0, Math.min(1, (t - t0) / 700)); n.textContent = Math.round(a0.score * p); if (p < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
 
-  function fixWrong() {
+  async function fixWrong() {
+    await checkOpen();
+    if (!open) { $('#rFix').hidden = true; say('ครูปิดใบงานแล้ว แก้ไม่ได้'); return; }
     for (const k of SLOTS) if (S.marks && S.marks[k] === false) { delete S.place[k]; delete S.marks[k]; }
     S.locked = false; sel = null; save();
-    $('#dRes').close(); render();
+    $('#dRes').close(); render(); paint(); toTop();
     say('นำกล่องที่ผิดกลับไปที่ถาดแล้ว วางใหม่แล้วส่งอีกครั้ง');
-    document.querySelector('.sheet').scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });
-  }
-
-  async function copyRes() {
-    const a0 = S.attempts[0];
-    if (!a0) return;
-    const s1 = lvS1(a0.score), a1 = lvA1(Math.max(0, a0.used - S.minutes * 60));
-    const lines = [
-      'ใบงานที่ 11 ข้อมูลเข้า–ข้อมูลออก (ระบบรถยนต์อัตโนมัติ)',
-      `ชื่อ ${S.name.trim()} · ชั้น ${S.cls.trim() || '-'} · เลขที่ ${S.no.trim() || '-'}`,
-      `ถูก ${a0.score}/12 · S1 ระดับ ${s1.level} (${s1.label})`,
-      `ใช้เวลา ${fmt(a0.used)} จาก ${S.minutes} นาที · ${isLate(a0) ? 'ส่ง Late' : 'ส่งตรงเวลา'} · A1 ระดับ ${a1.level} (${a1.label})`
-    ];
-    if (S.attempts.length > 1) lines.push(`ส่งแก้ครั้งที่ ${S.attempts.length}: ถูก ${S.attempts[S.attempts.length - 1].score}/12`);
-    const txt = lines.join('\n');
-    let ok = false;
-    try { await navigator.clipboard.writeText(txt); ok = true; }
-    catch (e) {
-      const ta = document.createElement('textarea');
-      ta.value = txt; ta.readOnly = true; ta.style.cssText = 'position:fixed;opacity:0';
-      $('#dRes').append(ta); ta.select();
-      try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
-      ta.remove();
-    }
-    const sp = $('#rCopy span');
-    sp.textContent = ok ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้';
-    setTimeout(() => { sp.textContent = 'คัดลอกผล'; }, 1800);
   }
 
   async function reset() {
-    if (!(await ask('เริ่มทำใหม่?', 'กล่องที่วางไว้ เวลา และผลการส่งบนเครื่องนี้จะถูกล้าง ชื่อ ชั้น และเลขที่ยังอยู่เหมือนเดิม', 'เริ่มใหม่', 'ยกเลิก'))) return;
-    S = fresh(S); sel = null; save(); lockWho(); sendUI();
-    $('#pSum').textContent = '';
-    render(); tick();
-    if (window.Scene) window.Scene.play(0);
+    if (finished()) { newSheet(); return; }
+    if (!(await ask('เริ่มใหม่?', 'กล่องที่วางไว้จะถูกล้าง และเริ่มจับเวลา 5 นาทีใหม่', 'เริ่มใหม่', 'ทำต่อ'))) return;
+    S = fresh(S); S.startAt = now(); sel = null; save();
+    render(); paint(); tick(); toTop();
     say('เริ่มใบงานใหม่แล้ว');
   }
+
+  /* ---------- the checked worksheet as a PDF ---------- */
+  async function pdf(rec, btn) {
+    const sp = btn.querySelector('span'), label = sp.textContent;
+    btn.disabled = true; sp.textContent = 'กำลังสร้าง PDF…';
+    let note = '';
+    try { await window.PDF.save(rec); } catch (e) { console.error(e); note = 'สร้าง PDF ไม่ได้ ลองอีกครั้ง'; }
+    btn.disabled = false; sp.textContent = note || label;
+    if (note) { say(note); setTimeout(() => { sp.textContent = label; }, 2500); }
+  }
+  $('#rPdf').addEventListener('click', e => pdf(record(), e.currentTarget));
+  $('#bPdf').addEventListener('click', e => pdf(record(), e.currentTarget));
+  $('#bLast').addEventListener('click', e => { const r = lastBox.get(); if (r) pdf(r, e.currentTarget); });
+
+  /* ---------- the situation player ---------- */
+  function openSim(i) {
+    const d = $('#dSim');
+    if (!d.open) d.showModal();
+    window.Scene.play(i);
+  }
+  function closeSim() {
+    window.Scene.stop();
+    document.querySelectorAll('.row.on').forEach(r => r.classList.remove('on'));
+    if ($('#dSim').open) $('#dSim').close();
+  }
+  $('#simX').addEventListener('click', closeSim);
+  $('#simBack').addEventListener('click', closeSim);
+  $('#dSim').addEventListener('cancel', e => { e.preventDefault(); closeSim(); });
 
   $('#bSubmit').addEventListener('click', submit);
   $('#bReset').addEventListener('click', reset);
   $('#rFix').addEventListener('click', fixWrong);
-  $('#rCopy').addEventListener('click', copyRes);
-  $('#rPrint').addEventListener('click', () => { $('#dRes').close(); setTimeout(() => window.print(), 60); });
-  /* a hosted page runs in a sandboxed frame where printing is blocked; keep Print for the local file only */
-  let framed = true;
-  try { framed = window.self !== window.top; } catch (e) { framed = true; }
-  if (framed) $('#rPrint').hidden = true;
+  $('#rNew').addEventListener('click', newSheet);
   $('#rClose').addEventListener('click', () => $('#dRes').close());
   $('#rResend').addEventListener('click', sendAll);
   for (const d of document.querySelectorAll('dialog')) {
     d.addEventListener('click', e => {
       if (e.detail === 0) return;
       const r = d.getBoundingClientRect();
-      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) { if (d.id === 'dAsk') endAsk(false); else d.close(); }
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) { if (d.id === 'dAsk') endAsk(false); else if (d.id === 'dSim') closeSim(); else d.close(); }
     });
   }
-  if (S.attempts.length) showResult(false, false);
-  lockWho();
-  if (S.attempts.some(a => !a.sent && a.place)) setTimeout(sendAll, 800);
 
   window.App = {
     solved, count: T.length,
@@ -448,5 +567,7 @@
     onScene: i => document.querySelectorAll('.row').forEach(r => r.classList.toggle('on', +r.dataset.row === i))
   };
 
-  render(); tick();
+  fillWho(); render(); paint(); tick();
+  checkOpen(); heart();
+  if (outbox().length) setTimeout(sendAll, 800);
 }

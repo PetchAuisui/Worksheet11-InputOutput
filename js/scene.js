@@ -123,7 +123,7 @@
 
   $('tps').innerHTML = T.map((t, i) => `<button type="button" class="tp" data-play="${i}" aria-label="${t.name}" title="${t.name}"><svg><use href="#${t.icon}"/></svg></button>`).join('');
 
-  let cur = 0, auto = !reduce.matches, timer = 0, started = false, wasSolved = null;
+  let cur = 0, timer = 0, raf = 0, on = false, wasSolved = null;
   let v = 60, target = 60, paused = false, off = 0, last = performance.now();
   const solvedAt = i => !!(window.App && window.App.solved(i));
 
@@ -144,8 +144,7 @@
     document.querySelectorAll('.tp').forEach((b, j) => { b.classList.toggle('on', j === i); b.classList.toggle('done', solvedAt(j)); });
   }
 
-  function play(i, user) {
-    if (user) setAuto(false);
+  function play(i) {
     clearTimeout(timer);
     cur = i; wasSolved = solvedAt(i);
     const k = T[i].key;
@@ -173,7 +172,6 @@
   }
   function ask() {
     paused = true; setPhase('ask'); hud(cur, false);
-    if (auto) timer = setTimeout(() => play((cur + 1) % T.length), 3400);
   }
   function act() {
     const k = T[cur].key, p = P[k], g = props.find(q => q.dataset.k === k);
@@ -182,20 +180,7 @@
     if (p.dx) g.style.transform = `translateX(${p.dx}px)`;
     if (p.tilt) scene.classList.add('tilt');
     if (p.film) { film.style.opacity = '.62'; glare.style.opacity = '.5'; }
-    if (auto) timer = setTimeout(() => play((cur + 1) % T.length), 4600);
   }
-  function setAuto(on) {
-    auto = on;
-    const b = $('bAuto');
-    b.setAttribute('aria-pressed', String(on));
-    b.querySelector('use').setAttribute('href', on ? '#i-pause' : '#i-play');
-    b.querySelector('span').textContent = on ? 'เล่นต่อเนื่อง' : 'เล่นทีละหัวข้อ';
-    b.setAttribute('aria-label', on ? 'หยุดเล่นสถานการณ์ต่อเนื่อง' : 'เล่นสถานการณ์ต่อเนื่อง');
-    if (on && (scene.dataset.phase === 'ask' || scene.dataset.phase === 'act')) { clearTimeout(timer); timer = setTimeout(() => play((cur + 1) % T.length), 1200); }
-    if (!on) clearTimeout(timer);
-  }
-  $('bAuto').addEventListener('click', () => setAuto(!auto));
-
   function frame(t) {
     const dt = Math.min(.05, (t - last) / 1000); last = t;
     if (!paused) { v += (target - v) * Math.min(1, dt * 1.3); if (Math.abs(target - v) < .4) v = target; }
@@ -207,17 +192,16 @@
     const rot = f(off / 19 * 57.3 % 360);
     for (const s of spokes) s.setAttribute('transform', `rotate(${rot})`);
     spd.textContent = Math.round(v);
-    requestAnimationFrame(frame);
+    raf = requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
 
+  /* the scene only runs while its dialog is open */
   window.Scene = {
-    play,
-    refresh() {
-      if (!started) { started = true; play(0); return; }
-      const s = solvedAt(cur);
-      if (s !== wasSolved) play(cur);
-      else document.querySelectorAll('.tp').forEach((b, j) => b.classList.toggle('done', solvedAt(j)));
-    }
+    play(i) {
+      if (!on) { on = true; last = performance.now(); raf = requestAnimationFrame(frame); }
+      play(i);
+    },
+    stop() { on = false; clearTimeout(timer); cancelAnimationFrame(raf); },
+    refresh() { if (on && solvedAt(cur) !== wasSolved) play(cur); }
   };
 }
