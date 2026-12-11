@@ -60,7 +60,7 @@ window.PDF = (() => {
   }
 
   function draw(rec, i) {
-    const D = window.WS, R = D.rubric, a = rec.attempts[i], first = rec.attempts[0];
+    const D = window.WS, a = rec.attempts[i], first = rec.attempts[0];
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d');
     const text = (s, x, y, size, o = {}) => {
@@ -108,17 +108,7 @@ window.PDF = (() => {
     text('/12', sx + 165 - (sw + tw) / 2 + sw, 528, 56, { w: 600, num: 1, c: C.muted });
     text('ตรวจแล้ว', sx + 165, 592, 34, { w: 600, a: 'center', c: C.ok });
 
-    let y = 664;
-    if (i === 0) {
-      const s1 = R.s1.find(r => a.score >= r.min), a1 = R.a1.find(r => Math.max(0, a.used - rec.minutes * 60) <= r.lateMax), half = (W - 2 * M - 24) / 2;
-      [['S1 วิเคราะห์และระบุข้อมูลเข้า–ออก', s1, s1.level >= R.passS1], ['A1 ส่งงานตรงต่อเวลา', a1, a1.level >= R.passA1]].forEach(([k, l, ok], j) => {
-        const bx = M + j * (half + 24);
-        box(bx, y, half, 112, 18, null, C.line);
-        text(k, bx + 28, y + 46, 32, { c: C.muted });
-        text(`ระดับ ${l.level} ${l.label}${ok ? '' : ' · ยังไม่ผ่านเกณฑ์'}`, bx + 28, y + 92, 36, { w: 600, c: ok ? C.ink : C.bad });
-      });
-      y += 148;
-    }
+    let y = 672;
 
     // the worksheet, as the student filled it in
     const cols = [392, 511, 511], card = Object.fromEntries(D.topics.flatMap(t => [[t.key + '-in', t.input], [t.key + '-out', t.output]]));
@@ -133,7 +123,7 @@ window.PDF = (() => {
       const name = wrap(g, t.name, cols[0] - 48);
       g.font = `400 ${size}px ${FONT}`;
       const cells = ['in', 'out'].map(s => { const k = `${t.key}-${s}`, id = a.place[k]; return { ok: id === k, id, lines: wrap(g, card[id] || 'ไม่ได้วาง', cols[1] - 116) }; });
-      const h = Math.max(192, Math.max(name.length, ...cells.map(q => q.lines.length)) * lh + 44);
+      const h = Math.max(212, Math.max(name.length, ...cells.map(q => q.lines.length)) * lh + 44);
       const line = (arr, lx, o) => arr.forEach((s, n) => text(s, lx, y + h / 2 - (arr.length * lh) / 2 + n * lh + 43, size, o));
       cells.forEach((q, j) => { g.fillStyle = q.ok ? C.okBg : C.badBg; g.fillRect(left[j + 1], y, cols[j + 1], h); });
       line(name, left[0] + 24, { w: 600 });
