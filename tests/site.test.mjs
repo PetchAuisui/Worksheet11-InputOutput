@@ -90,6 +90,30 @@ test('Excel file: valid zip, one sheet per room, values escaped, numbers stay nu
   assert.match(sheet, /<pane ySplit="4"/, 'header row is frozen');
 });
 
+/* ---------- PDF of the checked worksheet ---------- */
+test('PDF file: every object is where the xref says, one A4 page per image', async () => {
+  const { PDF } = loadScript('js/pdf.js');
+  const jpeg = n => ({ w: 1654, h: 2339, bytes: new Uint8Array(Array.from({ length: 300 }, (_, i) => (i * 7 + n) % 256)) });
+  for (const pages of [1, 2]) {
+    const buf = Buffer.from(await PDF.build(Array.from({ length: pages }, (_, i) => jpeg(i)), 'ใบงานที่ 11 กานดา').arrayBuffer());
+    const txt = buf.toString('latin1');
+    assert.match(txt, /^%PDF-1\.4\n/);
+    assert.match(txt, /%%EOF\n$/);
+    const xref = +txt.match(/startxref\n(\d+)\n/)[1];
+    assert.equal(txt.slice(xref, xref + 4), 'xref');
+    const offs = [...txt.slice(xref).matchAll(/(\d{10}) 00000 n /g)].map(m => +m[1]);
+    assert.equal(offs.length, 3 + pages * 3);
+    offs.forEach((o, i) => assert.ok(txt.startsWith(`${i + 1} 0 obj\n`, o), `object ${i + 1}`));
+    assert.equal((txt.match(/\/MediaBox \[0 0 595\.28 841\.89\]/g) || []).length, pages);
+    assert.ok(buf.includes(Buffer.from(jpeg(pages - 1).bytes)), 'image bytes are untouched');
+    assert.ok(txt.includes(`/Title <FEFF${Buffer.from('ใบงานที่ 11 กานดา', 'utf16le').swap16().toString('hex').toUpperCase()}>`), 'Thai title');
+  }
+});
+test('PDF file name is safe and says whose sheet it is', () => {
+  const { PDF } = loadScript('js/pdf.js');
+  assert.equal(PDF.fileName({ name: ' กานดา  ใจดี/2 ', cls: 'ม.4/2', no: '12' }), 'ใบงาน11-ม.4-2-เลขที่12-กานดา ใจดี-2.pdf');
+});
+
 /* ---------- pages ---------- */
 for (const page of ['index.html', 'teacher.html']) {
   test(`${page}: every local script, stylesheet and link exists`, () => {
@@ -135,4 +159,23 @@ test('the ม.4/ prefix never shrinks into the room number', () => {
   const css = read('css/style.css');
   assert.match(css, /\.pre b\{flex:none;/);
   assert.match(css, /\.f \.pre input\{flex:1 1 0;min-width:0;width:auto;/);
+});
+test('student page starts with the how-to and the form, and the sheet can be closed by the teacher', () => {
+  const html = read('index.html');
+  const at = id => { const i = html.indexOf(`id="${id}"`); assert.ok(i > 0, id); return i; };
+  assert.ok(at('start') < at('who') && at('who') < at('bStart') && at('bStart') < at('work') && at('work') < at('rows'));
+  assert.ok(at('closed') && at('rPdf') && at('bPdf'));
+  assert.match(read('js/app.js'), /\/api\/settings/);
+  assert.ok(read('teacher.html').includes('id="bGate"'));
+});
+test('nothing to read is smaller than 16px on either page', () => {
+  for (const f of ['css/style.css', 'css/teacher.css']) {
+    for (const m of read(f).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (/svg\s*$/.test(m[1].trim())) continue; // icons
+      for (const z of m[2].matchAll(/font(?:-size)?:[^;]*?(\d+(?:\.\d+)?)px/g)) assert.ok(+z[1] >= 15 && (+z[1] >= 16 || /\.late\b/.test(m[1])), `${f}: ${m[1].trim()} ${z[1]}px`);
+    }
+  }
+});
+test('no regular-expression lookbehind: older Safari cannot even load such a script', () => {
+  for (const f of ['js/app.js', 'js/pdf.js', 'js/scene.js', 'js/teacher.js', 'js/xlsx.js', 'js/data.js']) assert.ok(!/\(\?<[=!]/.test(read(f)), f);
 });

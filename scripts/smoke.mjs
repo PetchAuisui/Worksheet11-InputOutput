@@ -43,6 +43,16 @@ if (which === 'all' || which === 'api') {
     const r = await get(`${API}/api/results`, { headers: { Authorization: 'Bearer eyJ1IjoiYWRtaW4ifQ.forged' } });
     expect(r.status === 401, `expected 401, got ${r.status}`);
   });
+  await check('the open/closed setting can be read by anyone', async () => {
+    const r = await get(`${API}/api/settings`, { headers: { Origin: ORIGIN } });
+    expect(r.ok, `HTTP ${r.status}`);
+    expect(typeof (await r.json()).open === 'boolean', 'no open flag');
+    expect(r.headers.get('access-control-allow-origin') === ORIGIN, 'the site is not allowed to read it');
+  }, { tries: 3 });
+  await check('only a teacher can open or close the worksheet', async () => {
+    const r = await get(`${API}/api/settings`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"open":true}' });
+    expect(r.status === 401, `expected 401, got ${r.status}`);
+  });
   await check('unknown user cannot log in', async () => {
     const r = await get(`${API}/api/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'smoke-no-such-user', password: 'not-a-real-password' }) });
     expect(r.status === 401, `expected 401, got ${r.status}`);
@@ -84,7 +94,7 @@ if (which === 'all' || which === 'site') {
       }, { tries: 12, wait: 10000 });
     }
   }
-  for (const [path, marker] of [['/', 'id="bSubmit"'], ['/teacher.html', 'id="fIn"'], ['/js/app.js', 'sendAll'], ['/js/teacher.js', '/api/login'], ['/js/xlsx.js', 'window.XLSX'], ['/css/style.css', '.clock'], ['/css/teacher.css', '.auth-card']]) {
+  for (const [path, marker] of [['/', 'id="bStart"'], ['/teacher.html', 'id="bGate"'], ['/js/pdf.js', 'window.PDF'], ['/js/app.js', 'sendAll'], ['/js/teacher.js', '/api/login'], ['/js/xlsx.js', 'window.XLSX'], ['/css/style.css', '.clock'], ['/css/teacher.css', '.auth-card']]) {
     await check(`site ${path}`, async () => {
       const r = await get(`${SITE}${path}?v=${Date.now()}`);
       expect(r.ok, `HTTP ${r.status}`);
