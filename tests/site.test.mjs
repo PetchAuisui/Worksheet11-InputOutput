@@ -27,8 +27,10 @@ test('six topics, and their keys match the API answer key', () => {
     for (const f of ['icon', 'name', 'input', 'output']) assert.ok(String(t[f] || '').trim(), `${t.key}.${f}`);
   }
 });
-test('time limit is 5 minutes on both the page and the API', () => {
-  assert.equal(WS.minutes, 5);
+test('time limit is 8 minutes on both the page and the API', () => {
+  assert.equal(WS.minutes, 8);
+  const html = read('index.html');
+  assert.ok(html.includes('>08:00<') && html.includes('มีเวลาทำ 8 นาที') && html.includes('เริ่มทำใบงาน (8 นาที)'), 'the page says the same limit');
   assert.equal(MINUTES, WS.minutes);
 });
 test('rubric levels are ordered and cover every score and delay', () => {

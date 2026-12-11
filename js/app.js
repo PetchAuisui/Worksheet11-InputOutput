@@ -249,7 +249,7 @@
     $('#tVal').textContent = v; $('#tLbl').textContent = l; $('#clock').dataset.s = st;
     $('#ringFg').style.strokeDashoffset = (RING * (1 - frac)).toFixed(1);
     if (st !== lastSt) {
-      if (st === 'late' && lastSt === 'warn') say('หมดเวลา 5 นาทีแล้ว ยังส่งงานได้ แต่จะนับเป็น Late');
+      if (st === 'late' && lastSt === 'warn') say(`หมดเวลา ${S.minutes} นาทีแล้ว ยังส่งงานได้ แต่จะนับเป็น Late`);
       lastSt = st;
       renderTray();
     }
@@ -519,7 +519,7 @@
 
   async function reset() {
     if (finished()) { newSheet(); return; }
-    if (!(await ask('เริ่มใหม่?', 'กล่องที่วางไว้จะถูกล้าง และเริ่มจับเวลา 5 นาทีใหม่', 'เริ่มใหม่', 'ทำต่อ'))) return;
+    if (!(await ask('เริ่มใหม่?', `กล่องที่วางไว้จะถูกล้าง และเริ่มจับเวลา ${D.minutes} นาทีใหม่`, 'เริ่มใหม่', 'ทำต่อ'))) return;
     S = fresh(S); S.startAt = now(); sel = null; save();
     render(); paint(); tick(); toTop();
     say('เริ่มใบงานใหม่แล้ว');

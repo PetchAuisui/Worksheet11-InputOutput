@@ -35,7 +35,7 @@ jobs:
       - name: Syntax check every script
         run: npm run lint
 
-      - name: Site tests (answer key, 5-minute limit, Excel file, page links)
+      - name: Site tests (answer key, time limit, Excel file, page links)
         run: npm test
 
       - name: API tests (scoring, Late, teacher accounts, sessions, CORS)

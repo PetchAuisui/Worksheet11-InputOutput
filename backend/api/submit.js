@@ -1,5 +1,5 @@
 // POST /api/submit — a student's worksheet submission.
-// The server scores the placements itself and decides Late from the 5-minute limit.
+// The server scores the placements itself and decides Late from the time limit (MINUTES).
 // Refused with 403 while the teacher has the worksheet closed. `ago` = seconds since the student pressed submit.
 import { randomUUID } from 'node:crypto';
 import { putJson } from '../lib/store.js';

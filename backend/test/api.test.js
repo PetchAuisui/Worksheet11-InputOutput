@@ -70,7 +70,7 @@ test('submit: stores a server-scored record, on time', async () => {
   assert.equal(rec.minutes, MINUTES);
   assert.ok([...memoryStore.keys()][0].startsWith(PREFIX));
 });
-test('submit: over 5 minutes is Late, whatever minutes the browser sends', async () => {
+test('submit: over the time limit is Late, whatever minutes the browser sends', async () => {
   const r = await call(submit, { method: 'POST', body: { name: 'ภูมิ', used: MINUTES * 60 + 1, minutes: 60, place: ALL } });
   assert.equal(r.body.late, true);
   const edge = await call(submit, { method: 'POST', body: { name: 'มุก', used: MINUTES * 60, place: ALL } });
@@ -138,7 +138,7 @@ test('results: a signed-in teacher gets every submission, oldest first', async (
   await setTeacher();
   const token = await signIn();
   await call(submit, { method: 'POST', body: { name: 'หนึ่ง', cls: '1', no: '1', used: 100, place: ALL } });
-  await call(submit, { method: 'POST', body: { name: 'สอง', cls: '1', no: '2', used: 400, place: {} } });
+  await call(submit, { method: 'POST', body: { name: 'สอง', cls: '1', no: '2', used: MINUTES * 60 + 100, place: {} } });
   const r = await call(results, { headers: bearer(token) });
   assert.equal(r.statusCode, 200);
   assert.equal(r.body.rows.length, 2);

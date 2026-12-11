@@ -4,8 +4,8 @@
 export const KEYS = ['gap', 'walk', 'light', 'curve', 'sun', 'voice'];
 export const SLOTS = KEYS.flatMap(k => [`${k}-in`, `${k}-out`]);
 export const PREFIX = 'ws11/subs/';
-// The time limit is fixed at 5 minutes; a sheet sent after that is Late. Must match `minutes` in js/data.js.
-export const MINUTES = 5;
+// The time limit is fixed at 8 minutes; a sheet sent after that is Late. Must match `minutes` in js/data.js.
+export const MINUTES = 8;
 
 const ORIGINS = () => (process.env.ALLOWED_ORIGINS
   || 'https://petchauisui.github.io,http://127.0.0.1:8811,http://localhost:8811')

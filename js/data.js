@@ -5,7 +5,7 @@
 window.WS = {
   // ที่อยู่ระบบเก็บคะแนนบน Vercel (ว่างไว้ = ไม่ส่งคะแนน ใช้ตรวจในเครื่องอย่างเดียว)
   api: 'https://worksheet11-scores.vercel.app',
-  minutes: 5, // เวลาทำใบงานล็อกไว้ 5 นาที เกินเวลาแล้วยังส่งได้ แต่จะเป็น Late (ต้องตรงกับ MINUTES ใน backend/lib/common.js)
+  minutes: 8, // เวลาทำใบงานล็อกไว้ 8 นาที เกินเวลาแล้วยังส่งได้ แต่จะเป็น Late (ต้องตรงกับ MINUTES ใน backend/lib/common.js)
   topics: [
     {
       key: 'gap', icon: 'i-gap', name: 'ระยะห่างระหว่างรถยนต์',

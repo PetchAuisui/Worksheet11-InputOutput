@@ -26,14 +26,14 @@ const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
 const get = (url, init) => fetch(url, { cache: 'no-store', ...init });
 
 if (which === 'all' || which === 'api') {
-  await check('API health: storage, session secret and Teacher account set up, 5-minute limit', async () => {
+  await check('API health: storage, session secret and Teacher account set up, 8-minute limit', async () => {
     const r = await get(`${API}/api/health`);
     expect(r.ok, `HTTP ${r.status}`);
     const h = await r.json();
     expect(h.ok && h.storage, 'storage not configured');
     expect(h.sessionSecret, 'SESSION_SECRET missing');
     expect(h.teacherAccount === true, 'the teacher account is not set (backend/scripts/set-teacher.mjs)');
-    expect(h.minutes === 5, `minutes is ${h.minutes}`);
+    expect(h.minutes === 8, `minutes is ${h.minutes}`);
   }, { tries: 6 });
   await check('results need a teacher login', async () => {
     const r = await get(`${API}/api/results`);
