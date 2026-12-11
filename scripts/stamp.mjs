@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-const REF = /\b(src|href)="((?:js|css)\/[^"?#]+\.(?:js|css))"/g;
+const REF = /\b(src|href)="((?:\.\.\/)?(?:js|css)\/[^"?#]+\.(?:js|css))"/g;
 
 export function stamp(html, version) {
   let n = 0;
@@ -19,9 +19,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.error('usage: node scripts/stamp.mjs <site dir> <version>');
     process.exit(2);
   }
-  for (const f of readdirSync(dir).filter(f => f.endsWith('.html'))) {
-    const p = join(dir, f);
-    const { html, count } = stamp(readFileSync(p, 'utf8'), version);
+  for (const f of readdirSync(dir, { recursive: true }).filter(f => f.endsWith('.html'))) {
+    const p = join(dir, f), src = readFileSync(p, 'utf8');
+    if (/http-equiv="refresh"/.test(src)) continue; // an old address that only forwards
+    const { html, count } = stamp(src, version);
     if (!count) { console.error(`${f}: no js/css links found`); process.exit(1); }
     writeFileSync(p, html);
     console.log(`${f}: ${count} links → ?v=${version}`);

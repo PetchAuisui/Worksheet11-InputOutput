@@ -3,12 +3,18 @@
 
 .tpage{padding-bottom:0}
 .t-top{justify-content:space-between}
-.live{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
-.upd{font-size:16px;color:#cfe0ff;font-variant-numeric:tabular-nums}
-.chk{display:inline-flex;align-items:center;gap:6px;font-size:16px;color:#fff;min-height:36px;cursor:pointer}
-.chk input{width:18px;height:18px;accent-color:var(--yel)}
-.btn-out{border-color:#ffffff55;color:#fff}
-.btn-out:hover{border-color:#fff}
+/* the way back to the worksheet: a road-sign button, always in the same corner */
+.back{background:var(--yel);color:#2b2100;padding:0 20px 0 14px;min-height:52px;border-radius:14px;box-shadow:0 3px 0 #a97900}
+.back svg{font-size:24px;transition:transform .2s}
+.back:hover{background:#ffd75e}
+.back:hover svg{transform:translateX(-4px)}
+.back:active{transform:translateY(2px);box-shadow:0 1px 0 #a97900}
+@media (prefers-reduced-motion:reduce){.back svg{transition:none}.back:hover svg{transform:none}}
+.live{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.live[hidden]{display:none}
+.upd{margin-right:auto;font-size:16px;color:var(--muted);font-variant-numeric:tabular-nums}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:16px;min-height:44px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--btn)}
 
 .tmain{padding-top:24px;gap:20px}
 .msg{margin:0;padding:14px 16px;border-radius:12px;background:var(--panel);font-weight:500}
@@ -76,6 +82,8 @@
 .stack td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
 .stack .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .stack td.nm{font-weight:500;min-width:160px}
+.stack tr.new td{background:var(--okBg)}
+.stack td.his{line-height:1.5}
 .stack td.empty{text-align:center;color:var(--muted);padding:28px 10px}
 .stack td:nth-child(n+8){white-space:nowrap;font-size:16px}
 .dots{display:inline-flex;gap:5px}
@@ -86,15 +94,15 @@
 .lvb{display:inline-block;padding:2px 9px;border-radius:999px;font-size:16px;font-weight:600;white-space:nowrap}
 .lvb.p{background:var(--okBg);color:var(--ok)}
 .lvb.f{background:var(--badBg);color:var(--bad)}
-.back{margin:0;font-size:16px}
-.back a{color:var(--in)}
 
 @media (max-width:900px){
   .two{grid-template-columns:minmax(0,1fr)}
   .figs{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:600px){
-  .live{justify-content:flex-start}
+  .t-top{flex-direction:column-reverse;align-items:flex-start}
+  .back{min-height:46px}
+  .upd{flex-basis:60%}
   .tmain{padding-top:16px}
   .br{grid-template-columns:minmax(0,1fr) 44px 44px;row-gap:2px}
   .br-n{grid-column:1/-1}
@@ -113,14 +121,15 @@
   .stack td:nth-child(n+8){font-size:16px;color:var(--muted)}
   .stack td:nth-child(8)::before{content:'ใช้เวลา '}
   .stack td:nth-child(9)::before{content:'· ส่ง '}
-  .stack td:nth-child(10)::before{content:'· ส่งแก้ '}
+  .stack td:nth-child(10)::before{content:'· '}
   .stack td.empty{flex-basis:100%}
 }
 .btn-xlsx{background:#107c41;color:#fff}
 .btn-xlsx:hover{background:#0b5f31}
 
 /* ---------- teacher accounts ---------- */
-.live .me{flex:none;border:0;padding:0;font-weight:600;cursor:default}
+.live .me{flex:none;color:var(--ink);background:none;border:0;padding:0;display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.live .me svg{font-size:20px;color:var(--muted)}
 .auth{display:grid;justify-items:center;padding:12px 0 8px}
 .auth[hidden]{display:none}
 .auth-card{width:min(440px,100%);border:1px solid var(--line);border-radius:16px;background:var(--card);padding:22px;box-shadow:0 10px 30px light-dark(#0b4aa81a,#0006)}

@@ -128,7 +128,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html teacher.html .nojekyll _site/
-          cp -R css js _site/
+          cp -R css js teacher _site/
           find _site -type f | sort
 
       # a fresh page must never run an old cached script: links get this commit as their version
