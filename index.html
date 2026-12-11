@@ -20,10 +20,10 @@
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
     <symbol id="i-voice" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
     <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
-    <symbol id="i-login" viewBox="0 0 24 24"><path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5M10 17l5-5-5-5M15 12H3"/></symbol>
     <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6"/><path d="M4.6 15a8 8 0 1 0 1.9-8.3L4 10"/></symbol>
     <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
     <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
@@ -51,6 +51,36 @@
   <!-- 1) before the worksheet: how it works, who you are, start -->
   <section class="start" id="start" aria-labelledby="startH">
     <div class="guide">
+      <!-- the car scene: shown here, then above the worksheet table, and in #dSim when it is out of sight -->
+      <div class="stage" id="stStart">
+        <section class="sim" id="sim" aria-label="ภาพจำลองสถานการณ์ของรถยนต์อัตโนมัติ">
+          <div class="sim-h"><h2 id="hTopic"></h2><button type="button" class="sim-x" id="simX" aria-label="ปิด กลับไปที่ตาราง"><svg><use href="#i-x"/></svg></button></div>
+          <div class="scene" id="scene" data-phase="enter">
+            <svg id="road" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMax slice" role="img" aria-label="รถยนต์อัตโนมัติวิ่งบนถนน พร้อมสถานการณ์ที่เซนเซอร์ตรวจพบ"></svg>
+            <div class="osd" aria-hidden="true">
+              <div class="spd"><svg><use href="#i-wheel"/></svg><b id="spd">60</b><span>กม./ชม.</span></div>
+              <div class="cap" id="hCap"></div>
+            </div>
+            <div class="askp" aria-hidden="true">รถควรทำอะไรต่อ?</div>
+            <button type="button" class="pp" id="bAuto" aria-label="หยุดภาพเคลื่อนไหว"><svg><use href="#i-pause"/></svg></button>
+          </div>
+          <div class="hud">
+            <div class="io io-in">
+              <span class="io-k"><svg><use href="#i-gap" id="hIco"/></svg><span class="lab">ข้อมูลเข้า</span><em id="hSensor"></em></span>
+              <b id="hIn"></b>
+            </div>
+            <div class="io-mid" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></div>
+            <div class="io io-out">
+              <span class="io-k"><svg><use href="#i-send"/></svg><span class="lab">ข้อมูลออก</span><em>คำสั่งที่รถทำ</em></span>
+              <b id="hOut"></b>
+            </div>
+            <div class="hud-nav">
+              <div class="tps" id="tps" role="group" aria-label="เลือกสถานการณ์"></div>
+              <button type="button" class="btn btn-light" id="simBack">กลับไปที่ตาราง</button>
+            </div>
+          </div>
+        </section>
+      </div>
       <div class="how">
         <h2>วิธีทำใบงาน</h2>
         <ol class="steps">
@@ -92,15 +122,18 @@
 
   <!-- 2) the worksheet -->
   <div class="work" id="work" hidden>
-    <section class="sheet" aria-labelledby="sheetH">
-      <h2 id="sheetH" class="sr">ตารางใบงาน</h2>
-      <div class="thead" aria-hidden="true">
-        <span>หัวข้อ</span>
-        <span class="h-in"><b>ข้อมูลเข้า (Input)</b><small>รถตรวจพบอะไร</small></span>
-        <span class="h-out"><b>ข้อมูลออก (Output)</b><small>รถทำอะไร</small></span>
-      </div>
-      <div id="rows"></div>
-    </section>
+    <div class="main">
+      <div class="stage" id="stWork"></div>
+      <section class="sheet" aria-labelledby="sheetH">
+        <h2 id="sheetH" class="sr">ตารางใบงาน</h2>
+        <div class="thead" aria-hidden="true">
+          <span>หัวข้อ</span>
+          <span class="h-in"><b>ข้อมูลเข้า (Input)</b><small>รถตรวจพบอะไร</small></span>
+          <span class="h-out"><b>ข้อมูลออก (Output)</b><small>รถทำอะไร</small></span>
+        </div>
+        <div id="rows"></div>
+      </section>
+    </div>
 
     <div class="side">
       <aside class="tray" id="tray" aria-label="กล่องข้อความ">
@@ -127,10 +160,6 @@
       <div class="note n-out"><h3>ข้อมูลออก (Output)</h3><p>ผลลัพธ์ที่ได้จากการประมวลผล เช่น คำสั่งที่รถทำตาม</p></div>
       <div class="note n-cond"><h3>เงื่อนไข (Condition)</h3><p>ข้อกำหนดในการทำงาน ได้แก่ ช่วงค่าข้อมูลเข้า คุณสมบัติผลลัพธ์ และกฎการตัดสินใจ</p></div>
     </section>
-    <aside class="teach" aria-labelledby="teachH">
-      <div><h3 id="teachH">สำหรับครู</h3><p>ดูคะแนนทุกห้อง เปิดหรือปิดใบงาน และดาวน์โหลด Excel</p></div>
-      <a class="btn btn-light" href="teacher.html"><svg><use href="#i-login"/></svg><span>เข้าสู่ระบบครู</span></a>
-    </aside>
   </div>
 </main>
 
@@ -148,29 +177,7 @@
 </dialog>
 
 <dialog class="dlg dlg-sim" id="dSim" aria-label="ดูสถานการณ์ของรถยนต์อัตโนมัติ">
-  <section class="sim" id="sim">
-    <div class="sim-h"><h2 id="hTopic"></h2><button type="button" class="sim-x" id="simX" aria-label="ปิด กลับไปที่ตาราง"><svg><use href="#i-x"/></svg></button></div>
-    <div class="scene" id="scene" data-phase="enter">
-      <svg id="road" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMax slice" role="img" aria-label="รถยนต์อัตโนมัติวิ่งบนถนน พร้อมสถานการณ์ที่เซนเซอร์ตรวจพบ"></svg>
-      <div class="spd" aria-hidden="true"><svg><use href="#i-wheel"/></svg><b id="spd">60</b><span>กม./ชม.</span></div>
-      <div class="askp" aria-hidden="true">รถควรทำอะไรต่อ?</div>
-    </div>
-    <div class="hud">
-      <div class="io io-in">
-        <span class="io-k"><svg><use href="#i-gap" id="hIco"/></svg><span class="lab">ข้อมูลเข้า</span><em id="hSensor"></em></span>
-        <b id="hIn"></b>
-      </div>
-      <div class="io-mid" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></div>
-      <div class="io io-out">
-        <span class="io-k"><svg><use href="#i-send"/></svg><span class="lab">ข้อมูลออก</span><em>คำสั่งที่รถทำ</em></span>
-        <b id="hOut"></b>
-      </div>
-      <div class="hud-nav">
-        <div class="tps" id="tps" role="group" aria-label="เลือกสถานการณ์"></div>
-        <button type="button" class="btn btn-light" id="simBack">กลับไปที่ตาราง</button>
-      </div>
-    </div>
-  </section>
+  <div id="stDlg"></div>
 </dialog>
 
 <dialog class="dlg dlg-r" id="dRes" aria-labelledby="resT">

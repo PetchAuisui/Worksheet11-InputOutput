@@ -307,6 +307,11 @@
     $('#closedM').textContent = (going
       ? `งานที่ทำไว้ยังอยู่ครบ วางแล้ว ${n} จาก 12 กล่อง และเวลาหยุดนับแล้ว เมื่อครูเปิดใบงาน หน้านี้จะให้ทำต่อเอง`
       : 'ยังเริ่มทำไม่ได้ เมื่อครูเปิดใบงาน หน้านี้จะให้เริ่มทำเอง').replace('ใบงาน', 'ใบ\u2060งาน'); // keeps the word on one line
+    if (v === 'closed') window.Scene.stop();
+    else {
+      if (!$('#dSim').open) stage(v === 'start' ? '#stStart' : '#stWork');
+      if (!window.Scene.on) window.Scene.play();
+    }
     const last = v === 'work' ? null : lastBox.get();
     $('#lastP').hidden = !last;
     if (last) $('#lastT').textContent = `ใบงานที่เพิ่งส่งของ ${last.name} ได้ ${last.attempts[0].score}/12`;
@@ -323,6 +328,7 @@
     else if (S.pausedAt) S.startAt += now() - S.pausedAt;
     S.pausedAt = null; onStart = false; save();
     render(); paint(); tick(); toTop();
+    window.Scene.play(0);
     const c = $('#cards .card'); if (c) c.focus({ preventScroll: true });
     say('เริ่มจับเวลาแล้ว เลือกกล่องข้อความ แล้ววางในช่องของตาราง');
   }
@@ -532,16 +538,18 @@
   $('#bPdf').addEventListener('click', e => pdf(record(), e.currentTarget));
   $('#bLast').addEventListener('click', e => { const r = lastBox.get(); if (r) pdf(r, e.currentTarget); });
 
-  /* ---------- the situation player ---------- */
+  /* ---------- the car scene: on the page, or in a dialog when the page's scene is out of sight ---------- */
+  const wide = matchMedia('(min-width: 901px)');
+  function stage(id) { const h = $(id), n = $('#sim'); if (n.parentNode !== h) h.append(n); }
   function openSim(i) {
-    const d = $('#dSim');
-    if (!d.open) d.showModal();
-    window.Scene.play(i);
+    const d = $('#dSim'), r = $('#sim').getBoundingClientRect();
+    const seen = wide.matches && r.top >= $('.top').offsetHeight - 4 && r.bottom <= innerHeight;
+    if (!d.open && !seen) { stage('#stDlg'); d.showModal(); window.Scene.hold(true); }
+    window.Scene.play(i, true);
   }
   function closeSim() {
-    window.Scene.stop();
-    document.querySelectorAll('.row.on').forEach(r => r.classList.remove('on'));
-    if ($('#dSim').open) $('#dSim').close();
+    if (!$('#dSim').open) return;
+    $('#dSim').close(); stage('#stWork'); window.Scene.hold(false);
   }
   $('#simX').addEventListener('click', closeSim);
   $('#simBack').addEventListener('click', closeSim);

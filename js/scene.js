@@ -124,6 +124,7 @@
   $('tps').innerHTML = T.map((t, i) => `<button type="button" class="tp" data-play="${i}" aria-label="${t.name}" title="${t.name}"><svg><use href="#${t.icon}"/></svg></button>`).join('');
 
   let cur = 0, timer = 0, raf = 0, on = false, wasSolved = null;
+  let auto = !reduce.matches, held = false, chosen = false; // held: the dialog shows one situation; chosen: picked by the student, so it stays longer
   let v = 60, target = 60, paused = false, off = 0, last = performance.now();
   const solvedAt = i => !!(window.App && window.App.solved(i));
 
@@ -135,7 +136,7 @@
   function hud(i, acted) {
     const t = T[i], ok = solvedAt(i);
     $('hIco').setAttribute('href', '#' + t.icon);
-    $('hTopic').textContent = t.name;
+    $('hTopic').textContent = t.name; $('hCap').textContent = t.name;
     $('hSensor').textContent = t.sensor;
     $('hIn').textContent = ok ? t.input : 'ข้อมูลเข้าคืออะไร?';
     $('hOut').textContent = acted ? t.output : (ok ? 'กำลังประมวลผล…' : 'ข้อมูลออกคืออะไร?');
@@ -172,6 +173,7 @@
   }
   function ask() {
     paused = true; setPhase('ask'); hud(cur, false);
+    next(3400);
   }
   function act() {
     const k = T[cur].key, p = P[k], g = props.find(q => q.dataset.k === k);
@@ -180,11 +182,26 @@
     if (p.dx) g.style.transform = `translateX(${p.dx}px)`;
     if (p.tilt) scene.classList.add('tilt');
     if (p.film) { film.style.opacity = '.62'; glare.style.opacity = '.5'; }
+    next(4600);
   }
+  function next(ms) {
+    clearTimeout(timer);
+    if (auto && !held) timer = setTimeout(() => play((cur + 1) % T.length), chosen ? 9000 : ms);
+    chosen = false;
+  }
+  const settled = () => scene.dataset.phase === 'ask' || scene.dataset.phase === 'act';
+  $('bAuto').addEventListener('click', () => {
+    auto = !auto;
+    const b = $('bAuto');
+    b.querySelector('use').setAttribute('href', auto ? '#i-pause' : '#i-play');
+    b.setAttribute('aria-label', auto ? 'หยุดภาพเคลื่อนไหว' : 'เล่นภาพเคลื่อนไหว');
+    scene.classList.toggle('still', !auto);
+    if (settled()) next(600);
+  });
   function frame(t) {
     const dt = Math.min(.05, (t - last) / 1000); last = t;
     if (!paused) { v += (target - v) * Math.min(1, dt * 1.3); if (Math.abs(target - v) < .4) v = target; }
-    const run = paused || reduce.matches ? 0 : v;
+    const run = paused || reduce.matches || (!auto && !held && settled()) ? 0 : v;
     off += run * dt * 7;
     dashG.setAttribute('transform', `translate(${f(-(off % 80))} 0)`);
     midG.setAttribute('transform', `translate(${f(-(off * .45 % 1200))} 0)`);
@@ -195,12 +212,18 @@
     raf = requestAnimationFrame(frame);
   }
 
-  /* the scene only runs while its dialog is open */
+  if (!auto) { $('bAuto').querySelector('use').setAttribute('href', '#i-play'); $('bAuto').setAttribute('aria-label', 'เล่นภาพเคลื่อนไหว'); }
+
   window.Scene = {
-    play(i) {
+    /* user: the student picked this situation */
+    play(i = cur, user = false) {
       if (!on) { on = true; last = performance.now(); raf = requestAnimationFrame(frame); }
+      chosen = user;
       play(i);
     },
+    /* one situation at a time (in the dialog), or back to the loop */
+    hold(v) { held = v; if (!v && on && settled()) next(1500); },
+    get on() { return on; },
     stop() { on = false; clearTimeout(timer); cancelAnimationFrame(raf); },
     refresh() { if (on && solvedAt(cur) !== wasSolved) play(cur); }
   };
