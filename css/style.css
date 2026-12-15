@@ -99,6 +99,18 @@ main{max-width:calc(var(--page) + 2*var(--gut));margin:0 auto;padding:28px var(-
 .start{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,470px);gap:24px;align-items:start}
 .guide{display:grid;gap:22px}
 .start h2{font:700 28px/1.35 var(--display)}
+.clip-m{color:var(--muted)}
+.clip-v{margin:12px 0 8px;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:var(--dash)}
+.clip-v iframe{display:block;width:100%;height:100%;border:0}
+.clip-p{position:relative;display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer}
+.clip-p img{display:block;width:100%;height:100%;object-fit:cover}
+.clip-p span{position:absolute;left:14px;bottom:14px;display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 22px 0 16px;border-radius:12px;background:var(--btn);color:#fff;font-weight:600;font-size:20px}
+.clip-p i{font-style:normal;margin-left:-8px} /* one word with “เล่น”: takes back the flex gap */
+.clip-p:hover span{background:var(--btn2)}
+.clip-p span svg{font-size:24px}
+.clip-p:focus-visible{outline-offset:-4px;border-radius:18px}
+.clip-f{display:flex;flex-wrap:wrap;gap:2px 16px;justify-content:space-between;font-size:16px;color:var(--muted)}
+.clip-f a{color:var(--in);white-space:nowrap;text-underline-offset:3px}
 .steps{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:18px;counter-reset:s}
 .steps li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:16px}
 .steps li::before{content:counter(s);grid-row:span 2;width:44px;height:44px;border-radius:50%;background:var(--btn);color:#fff;display:grid;place-items:center;font:700 24px/1 var(--num)}
@@ -245,11 +257,11 @@ body.dragging{cursor:grabbing;user-select:none}
 @media (max-width:900px){
   body[data-view=work] .h1-b{display:none}
   .work,.start{grid-template-columns:minmax(0,1fr)}
-  .guide{display:contents} /* how-to, then the form, then the example; a half-done sheet shows its form first */
+  .guide{display:contents} /* the clip, how-to, the form, then the scene and the example; a half-done sheet shows its form first */
   .how{order:1}
   .who{order:2}
-  .ex{order:3}
-  .start.going .who{order:0}
+  #stStart,.ex{order:3}
+  .start.going .who{order:-1}
   .ex{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
   .ex-a{transform:none;margin:0}
   .side{display:contents}
@@ -295,6 +307,9 @@ body.dragging{cursor:grabbing;user-select:none}
   .steps b{font-size:18px}
   .steps span{display:none} /* the button says 5 minutes; the dock repeats what to do */
   .who{padding:16px 16px 18px}
+  .clip-v{border-radius:14px}
+  .clip-p span{left:8px;bottom:8px;min-height:44px;gap:4px;padding:0 12px 0 8px;font-size:17px}
+  .clip-p i{display:none} /* leaves the teacher's name on the picture readable */
   .ex{grid-template-columns:minmax(0,1fr);gap:8px;padding:12px 14px 14px}
   .ex-a{justify-self:center;transform:rotate(90deg)}
   .ex-c small{display:inline;margin-left:8px}

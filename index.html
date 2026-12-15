@@ -51,6 +51,22 @@
   <!-- 1) before the worksheet: how it works, who you are, start -->
   <section class="start" id="start" aria-labelledby="startH">
     <div class="guide">
+      <!-- the lesson clip (WS.clip in js/data.js): watched before starting, while the clock is not running -->
+      <section class="clip" id="clip" aria-labelledby="clipH" hidden>
+        <h2 id="clipH">ดูคลิปก่อนทำใบงาน</h2>
+        <p class="clip-m" id="clipM"></p>
+        <div class="clip-v" id="clipV"></div>
+        <p class="clip-f"><span id="clipT"></span><a id="clipA" target="_blank" rel="noopener">เปิดใน YouTube</a></p>
+      </section>
+      <div class="how">
+        <h2>วิธีทำใบงาน</h2>
+        <ol class="steps">
+          <li id="clipS" hidden><b>ดูคลิปบทเรียน</b><span>ดูให้จบก่อนกดเริ่ม เวลายังไม่นับ</span></li>
+          <li><b>กรอกชื่อ แล้วกดเริ่ม</b><span>มีเวลาทำ 8 นาที ส่งหลังจากนั้นได้ แต่จะนับเป็น Late</span></li>
+          <li><b>เลือกกล่องข้อความ แล้ววางในตาราง ให้ครบ 12 กล่อง</b><span>แต่ละหัวข้อมีข้อมูลเข้า 1 ช่อง และข้อมูลออก 1 ช่อง</span></li>
+          <li><b>กดส่งงาน แล้วรู้คะแนนทันที</b><span>ดาวน์โหลดใบงานที่ตรวจแล้วเป็น PDF ได้</span></li>
+        </ol>
+      </div>
       <!-- the car scene: shown here, then above the worksheet table, and in #dSim when it is out of sight -->
       <div class="stage" id="stStart">
         <section class="sim" id="sim" aria-label="ภาพจำลองสถานการณ์ของรถยนต์อัตโนมัติ">
@@ -80,14 +96,6 @@
             </div>
           </div>
         </section>
-      </div>
-      <div class="how">
-        <h2>วิธีทำใบงาน</h2>
-        <ol class="steps">
-          <li><b>กรอกชื่อ แล้วกดเริ่ม</b><span>มีเวลาทำ 8 นาที ส่งหลังจากนั้นได้ แต่จะนับเป็น Late</span></li>
-          <li><b>เลือกกล่องข้อความ แล้ววางในตาราง ให้ครบ 12 กล่อง</b><span>แต่ละหัวข้อมีข้อมูลเข้า 1 ช่อง และข้อมูลออก 1 ช่อง</span></li>
-          <li><b>กดส่งงาน แล้วรู้คะแนนทันที</b><span>ดาวน์โหลดใบงานที่ตรวจแล้วเป็น PDF ได้</span></li>
-        </ol>
       </div>
       <div class="ex">
         <p class="ex-t"><b>ตัวอย่าง</b> ที่ปัดน้ำฝนอัตโนมัติ</p>

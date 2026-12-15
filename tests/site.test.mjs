@@ -185,6 +185,15 @@ test('student page starts with the how-to and the form, and the sheet can be clo
   assert.match(read('js/app.js'), /\/api\/settings/);
   assert.ok(read('teacher/index.html').includes('id="bGate"'));
 });
+test('the lesson clip comes before the how-to and the form, and loads YouTube only when pressed', () => {
+  assert.match(WS.clip.id, /^[\w-]{11}$/);
+  for (const f of ['title', 'by', 'long']) assert.ok(WS.clip[f], f);
+  const html = read('index.html'), js = read('js/app.js');
+  assert.ok(html.indexOf('id="clip"') > 0 && html.indexOf('id="clip"') < html.indexOf('class="how"') && html.indexOf('id="clip"') < html.indexOf('id="who"'));
+  assert.ok(!html.includes('<iframe'));
+  assert.match(js, /youtube-nocookie\.com\/embed\//);
+  assert.match(js, /if \(v !== 'start'\) stopClip\(\)/, 'the clip must not keep playing behind the worksheet');
+});
 test('nothing to read is smaller than 16px on either page', () => {
   for (const f of ['css/style.css', 'css/teacher.css']) {
     for (const m of read(f).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {

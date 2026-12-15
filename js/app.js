@@ -21,7 +21,8 @@
     cid: newId(),
     seed: 1 + Math.floor(Math.random() * 2147483000), place: {}, marks: null,
     name: k.name || '', cls: k.cls || '', no: k.no || '', minutes: D.minutes,
-    startAt: null, pausedAt: null, attempts: [], locked: false
+    startAt: null, pausedAt: null, attempts: [], locked: false,
+    clip: false // has opened the lesson clip
   });
   /* JSON in web storage; keeps working from memory when the browser blocks it (private mode) */
   const keep = (area, key) => {
@@ -322,6 +323,11 @@
     $('#bStart span').textContent = going ? 'ทำต่อ' : `เริ่มทำใบงาน (${D.minutes} นาที)`;
     $('#start').classList.toggle('going', going);
     $('#bNew').hidden = !going;
+    if (v !== 'start') stopClip();
+    if (C) {
+      $('#clipH').textContent = going ? 'ดูคลิปอีกครั้ง' : 'ดูคลิปก่อนทำใบงาน';
+      $('#clipM').textContent = `ยาว${C.long} ${!going ? 'นาฬิกายังไม่เดินจนกว่าจะกดเริ่มทำใบงาน' : S.attempts.length ? '' : 'แต่เวลาทำใบงานยังเดินอยู่'}`;
+    }
     $('#closedM').textContent = (going
       ? `งานที่ทำไว้ยังอยู่ครบ วางแล้ว ${n} จาก 12 กล่อง และเวลาหยุดนับแล้ว เมื่อครูเปิดใบงาน หน้านี้จะให้ทำต่อเอง`
       : 'ยังเริ่มทำไม่ได้ เมื่อครูเปิดใบงาน หน้านี้จะให้เริ่มทำเอง').replace('ใบงาน', 'ใบ\u2060งาน'); // keeps the word on one line
@@ -334,8 +340,37 @@
   }
   const toTop = () => scrollTo({ top: 0, behavior: 'instant' });
 
+  /* ---------- the lesson clip: a picture until it is pressed, and gone again (with its sound) once the worksheet starts ---------- */
+  const C = D.clip;
+  function stopClip() {
+    if (!C || $('#clipV .clip-p')) return;
+    $('#clipV').innerHTML = `<button type="button" class="clip-p" aria-label="เล่นคลิป ${esc(C.title)}"><img src="https://i.ytimg.com/vi/${C.id}/maxresdefault.jpg" alt=""><span><svg><use href="#i-play"/></svg>เล่น<i>คลิป</i></span></button>`;
+  }
+  function sawClip() { if (!S.clip) { S.clip = true; save(); } }
+  function playClip() {
+    sawClip();
+    $('#clipV').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${C.id}?autoplay=1&rel=0&playsinline=1" title="${esc(C.title)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+    $('#clip').scrollIntoView({ block: 'nearest' });
+    $('#clipV iframe').focus({ preventScroll: true });
+  }
+  if (C) {
+    $('#clipT').textContent = `${C.title} · ${C.by}`;
+    $('#clipA').href = `https://www.youtube.com/watch?v=${C.id}`;
+    $('#clipA').addEventListener('click', sawClip);
+    $('#clipV').addEventListener('click', e => { if (e.target.closest('.clip-p')) playClip(); });
+    $('#clip').hidden = $('#clipS').hidden = false;
+    stopClip();
+  }
+
   async function begin() {
     if (!whoOk() || busy) return;
+    if (C && !S.clip && !S.startAt) {
+      const answer = ask('ยังไม่ได้เปิดคลิป', `ดูคลิปก่อนจะทำใบงานได้ง่ายขึ้น ยาว${C.long} และยังไม่จับเวลา`, 'ดูคลิปก่อน', 'ดูแล้ว เริ่มทำเลย');
+      $('#askYes').focus(); // Enter watches the clip; it must not start the clock
+      const watch = await answer;
+      if (watch) playClip();
+      if (watch !== false) return; // null: closed without answering
+    }
     busy = true; $('#bStart').disabled = true;
     await checkOpen();
     busy = false; $('#bStart').disabled = false;
@@ -350,7 +385,7 @@
   }
   /* an empty sheet on the start screen, for the same student or the next one */
   function newSheet() {
-    S = fresh(); sel = null; onStart = true; save();
+    S = fresh(); sel = null; onStart = true; save(); stopClip();
     if ($('#dRes').open) $('#dRes').close();
     fillWho(); render(); paint(); tick(); toTop();
     if (fine.matches) el('fName').focus({ preventScroll: true });
@@ -367,7 +402,7 @@
     if (!v && !finished()) {
       if (S.startAt && !S.attempts.length && !S.pausedAt) { S.pausedAt = now(); save(); }
       onStart = true; sel = null;
-      endAsk(false); closeSim();
+      endAsk(null); closeSim();
       say('ครูปิดใบงานแล้ว');
     }
     render(); paint(); tick(); heart();
@@ -423,8 +458,9 @@
     if (d.open) d.close();
     if (r) r(v);
   }
+  /* true = yes, false = no, null = closed without choosing */
   function ask(title, msg, yes, no) {
-    endAsk(false);
+    endAsk(null);
     $('#askT').textContent = title; $('#askM').textContent = msg;
     $('#askYes').textContent = yes; $('#askNo').textContent = no;
     $('#dAsk').showModal();
@@ -432,8 +468,8 @@
   }
   $('#askYes').addEventListener('click', () => endAsk(true));
   $('#askNo').addEventListener('click', () => endAsk(false));
-  $('#dAsk').addEventListener('cancel', e => { e.preventDefault(); endAsk(false); });
-  $('#dAsk').addEventListener('close', () => endAsk(false));
+  $('#dAsk').addEventListener('cancel', e => { e.preventDefault(); endAsk(null); });
+  $('#dAsk').addEventListener('close', () => endAsk(null));
 
   async function submit() {
     if (finished()) { showResult(false); return; }
@@ -579,7 +615,7 @@
     d.addEventListener('click', e => {
       if (e.detail === 0) return;
       const r = d.getBoundingClientRect();
-      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) { if (d.id === 'dAsk') endAsk(false); else if (d.id === 'dSim') closeSim(); else d.close(); }
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) { if (d.id === 'dAsk') endAsk(null); else if (d.id === 'dSim') closeSim(); else d.close(); }
     });
   }
 
